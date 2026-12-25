@@ -37,7 +37,7 @@
     <path d="M0 390Q120 300 260 360T520 350T800 370V520H0z" fill="#2f7a72"/><path d="M0 430Q200 370 420 410T800 400V520H0z" fill="#f5fafa"/><path d="M0 470Q260 430 800 450V520H0z" fill="#d7e8ea"/>
     ${[[60, 1.2], [118, .85], [700, 1.25], [752, .9], [640, .8]].map(([x, s]) => fir(x, 440, s)).join('')}
     <path d="M0 462H800" stroke="#0c2f36" stroke-width="6"/>${Array.from({ length: 34 }, (_, i) => `<rect x="${i * 24 + 4}" y="465" width="12" height="8" fill="#5a3b28"/>`).join('')}
-    <g transform="translate(400 436) scale(2.9)">${TRAIN}</g><g fill="#fff"><circle cx="462" cy="262" r="21"/><circle cx="430" cy="232" r="29"/><circle cx="384" cy="214" r="34" opacity=".9"/><circle cx="326" cy="212" r="26" opacity=".7"/></g>
+    <g transform="translate(400 436) scale(2.9)">${TRAIN}</g><g fill="#fff"><circle cx="470" cy="266" r="17"/><circle cx="441" cy="250" r="22"/><circle cx="402" cy="244" r="25" opacity=".85"/><circle cx="358" cy="246" r="19" opacity=".65"/></g>
     ${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 137) % 800}" cy="${(i * 89) % 500}" r="${2 + i % 3}" fill="#fff" opacity=".85"/>`).join('')}</svg>`;
 
   /* ---------- the map ---------- */

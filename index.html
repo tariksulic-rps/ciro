@@ -61,9 +61,9 @@ h1,h2,h3,p{margin:0}
 
 <style>
 #start{min-height:100%;display:flex;flex-direction:column;background:var(--deep)}
-#poster{flex:0 0 auto;height:clamp(210px,34vh,380px);position:relative;overflow:hidden}
+#poster{flex:0 0 auto;height:clamp(236px,max(34vh,60vw),400px);position:relative;overflow:hidden}
 #poster>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#start h1{position:absolute;left:0;right:0;top:clamp(10px,2.5vh,40px);text-align:center;font-weight:900;font-size:clamp(66px,17vw,130px);line-height:.95;color:#fff;letter-spacing:-.02em}
+#start h1{position:absolute;left:0;right:0;top:clamp(10px,2.5vh,40px);text-align:center;font-weight:900;font-size:clamp(60px,12vw,84px);line-height:.95;color:#fff;letter-spacing:-.02em}
 .in{padding:18px max(18px,5vw) 28px;max-width:640px;width:100%;margin:0 auto;display:grid;gap:16px;align-content:start}
 .in h2{font-size:25px;font-weight:900;line-height:1.1}
 .in>p{color:var(--soft)}
@@ -254,16 +254,17 @@ dialog ol{padding-left:1.3em;margin:0 0 14px}dialog li{margin-bottom:8px}dialog 
   <p><b>Tuneli</b> su u Konjicu, Višegradu, Jajcu i Tuzli. Mašinovođa kaže jednu riječ, a ostali pogađaju razglednicu. Ako pogodi barem polovina, jedan snijeg se topi.</p>
   <p><b>Kraj.</b> Od osmog kruga put se završava čim voz stigne u Sarajevo. Ako vas snijeg pretekne, želje vrijede upola.</p>
   <p><b>Bodovi:</b> 1 za svaku razglednicu, 1 za svaki par iste vrste jedan do drugog, 4 za svih pet vrsta u albumu i bodovi za ispunjene želje.</p>
+  <p><a href="pravila.html" target="_blank" rel="noopener">Cijela pravila sa slikama</a></p>
   <button class="go" id="closeRules">Zatvori</button>
 </dialog>
 
-<script src="engine.js?v=2"></script>
-<script src="data.js?v=2"></script>
-<script src="avatar.js?v=2"></script>
-<script src="qrcode.js?v=2"></script>
-<script src="mqtt.min.js?v=2"></script>
-<script src="net.js?v=2"></script>
-<script src="board.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="engine.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="avatar.js?v=3"></script>
+<script src="qrcode.js?v=3"></script>
+<script src="mqtt.min.js?v=3"></script>
+<script src="net.js?v=3"></script>
+<script src="board.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

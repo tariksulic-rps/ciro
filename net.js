@@ -19,12 +19,18 @@
       c.on('error', () => {});
     });
   }
-  async function newCode() {                              // first relay that answers; the one on the normal web port comes first, strict networks let it through
-    for (let k = 0; k < RELAYS.length; k++) {
-      const i = k;
-      try { const c = await open(RELAYS[i], 6000); c.end(true); const firsts = [...LETTERS].filter((_, j) => j % RELAYS.length === i); return firsts[rnd(firsts.length)] + Array.from({ length: 4 }, () => LETTERS[rnd(LETTERS.length)]).join(''); } catch (e) { /* next one */ }
-    }
-    throw new Error('relay');
+  /* The relays start one after another, 1.5 s apart, and the first that answers gets the room.
+     The one on the normal web port comes first, because strict networks let it through. */
+  async function newCode() {
+    const i = await new Promise((ok, no) => {
+      let left = RELAYS.length, done = false;
+      RELAYS.forEach((url, k) => setTimeout(async () => {
+        if (done) return;
+        try { const c = await open(url, 7000); c.end(true); done = true; ok(k); } catch (e) { if (!--left) no(new Error('relay')); }
+      }, k * 1500));
+    });
+    const firsts = [...LETTERS].filter((_, j) => j % RELAYS.length === i);
+    return firsts[rnd(firsts.length)] + Array.from({ length: 4 }, () => LETTERS[rnd(LETTERS.length)]).join('');
   }
   async function join(code, onMessage, onState) {
     code = cleanCode(code);
@@ -44,5 +50,13 @@
       get up() { return c.connected; },
     };
   }
-  root.CiroNet = { newCode, join, cleanCode, validCode };
+  /* one message there and back, for the "check the connection" button */
+  async function test() {
+    const code = await newCode(), t = Date.now(); let net;
+    try {
+      const got = await new Promise((ok, no) => { setTimeout(() => no(new Error('answer')), 8000); join(code, m => m.t === 'proba' && ok(m), () => {}).then(n => { net = n; n.send({ t: 'proba' }); }, no); });
+      return { ok: !!got, ms: Date.now() - t, relay: new URL(RELAYS[relayOf(code)]).hostname };
+    } finally { if (net) net.close(); }
+  }
+  root.CiroNet = { test, newCode, join, cleanCode, validCode };
 })(this);

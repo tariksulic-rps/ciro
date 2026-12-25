@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ćiro: pravila igre</title>
+<meta name="description" content="Pročitaj prije polaska: jedan voz, tajne želje i snijeg koji dolazi.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c2f36">
+<meta property="og:title" content="Ćiro: pravila igre">
+<meta property="og:description" content="Pročitaj prije polaska. Treba ti pet minuta.">
+<meta property="og:image" content="https://tariksulic-rps.github.io/ciro/slika-pravila.jpg">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--snow:#f5fafa;--ice:#d7e8ea;--ink:#12343b;--deep:#0c2f36;--dim:#466269;--red:#d5392d;--lamp:#f6c64f;--car:#2c7a48}
+*{box-sizing:border-box}
+body{margin:0;background:var(--snow);color:var(--ink);font:500 18px/1.55 Rubik,"Trebuchet MS",sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h2{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+h3{font-weight:900;font-size:22px;line-height:1.2}
+svg{display:block}
+a{color:inherit}
+#hero{position:relative;height:clamp(300px,52vh,460px);overflow:hidden;background:#1b6672}
+#hero>svg{position:absolute;inset:0;width:100%;height:100%}
+#hero div{position:absolute;inset:clamp(14px,3vh,34px) 0 auto;text-align:center;color:#fff}
+h1{font-weight:900;font-size:clamp(64px,15vw,120px);line-height:.95;letter-spacing:-.02em}
+#hero p{font-weight:700;font-size:20px;margin-top:4px}
+main{max-width:720px;margin:0 auto;padding:30px 20px 56px;display:grid;gap:52px}
+main>*{min-width:0}
+section{display:grid;gap:16px}
+.lead{font-size:clamp(20px,3.2vw,23px);line-height:1.45}
+.dim{color:var(--dim)}
+.go{display:inline-grid;place-items:center;min-height:56px;padding:10px 26px;border-radius:14px;border:0;background:var(--red);color:#fff;font:700 18px/1.2 Rubik,sans-serif;text-decoration:none;box-shadow:0 4px 0 #8f211a;cursor:pointer}
+.go.alt{background:var(--deep);box-shadow:0 4px 0 #041a1f}
+.go:active{transform:translateY(3px);box-shadow:none}
+.go:focus-visible{outline:3px solid #1f6fa8;outline-offset:3px}
+.go:disabled{opacity:.6;cursor:default}
+.need{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.need>div{display:grid;gap:8px;align-content:start}
+.need .pic{height:84px;display:flex;align-items:end;gap:4px}
+.need b{display:block;line-height:1.2}
+.need span{font-size:16px;line-height:1.35}
+.wish{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:9px;padding:6px 11px;font-weight:700;font-size:15px;box-shadow:0 2px 0 var(--ice),0 0 0 1.5px var(--ice)}
+.wish svg{width:18px;height:18px}
+/* the round is a line with five stations */
+.line{list-style:none;display:grid;counter-reset:s}
+.line>li{counter-increment:s;position:relative;padding:0 0 38px 58px;display:grid;gap:12px}
+.line>li:last-child{padding-bottom:0}
+.line>li::before{content:"";position:absolute;left:14px;top:6px;bottom:-6px;width:13px;background:repeating-linear-gradient(#5a3b28 0 5px,transparent 5px 15px);border-inline:3px solid var(--ink)}
+.line>li:last-child::before{display:none}
+.line>li::after{content:counter(s);position:absolute;left:0;top:-5px;width:40px;height:40px;border-radius:50%;background:var(--red);border:4px solid #fff;box-shadow:0 0 0 2px var(--ink);color:#fff;font-weight:900;font-size:19px;display:grid;place-items:center;line-height:1}
+.board{background:var(--deep);color:#fff;border-radius:16px;padding:18px 16px;display:grid;gap:14px}
+.votes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:400px;width:100%}
+.vote{display:grid;gap:7px;justify-items:center;font-weight:700;font-size:15px}
+.vote .f{width:44px;height:44px}
+.tc{width:100%;border-radius:12px;background:#fff;color:var(--ink);padding:5px 5px 8px;display:grid;justify-items:center;align-content:start}
+.tc .sc{width:100%;border-radius:8px;overflow:hidden;background:var(--c)}.tc .sc svg{width:100%;height:auto}
+.tc .num{width:42px;height:42px;margin-top:-23px;border-radius:50%;background:var(--c);border:4px solid #fff;color:#fff;font-size:23px;font-weight:900;display:grid;place-items:center;line-height:1;position:relative}
+.tc .coal{display:flex;gap:3px;margin-top:3px}.tc .coal svg{width:15px;height:12px}
+.sum{display:grid;gap:6px;font-weight:700;font-size:17px;line-height:1.3}
+.sum div{display:flex;gap:10px;align-items:center}
+.badge{width:32px;height:32px;border-radius:8px;background:var(--c);display:grid;place-items:center;flex:none}.badge svg{width:21px;height:21px}
+.discs{display:flex;gap:12px;align-items:center}.discs svg{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.pcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pc{background:#fff;border-radius:7px;padding:4px;display:flex;flex-direction:column;box-shadow:0 2px 0 rgba(12,47,54,.2),0 0 0 1.5px var(--ice)}
+.pc .im{border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--c) 45%,#fff)}.pc .im svg{width:100%;height:auto}
+.pc .ty{font-size:13px;letter-spacing:-.02em;font-weight:500;background:var(--d);color:#fff;border-radius:4px;padding:2px 0;margin-top:4px;text-align:center}
+#mapa{border-radius:18px;overflow:hidden;background:#7fb9d0}#mapa svg{width:100%;height:auto}
+.land{fill:#a7cf8b}.lowland{fill:#8fbd75}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px 34px}
+.two>div{display:grid;gap:10px;align-content:start}
+.ic{width:46px;height:46px}
+.score{display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:26px;align-items:center}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;background:#7a4a2c;border-radius:12px;padding:11px;box-shadow:inset 0 0 0 3px #5f3820}
+.album>div{aspect-ratio:120/92;border-radius:5px;position:relative;background:var(--c);padding:4px}
+.album svg{width:100%;height:100%;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,#fff)}
+.lk{position:absolute;background:var(--lamp);z-index:2;border-radius:4px}
+.lk.h{width:19px;height:10px;right:-14px;top:calc(50% - 5px)}.lk.v{width:10px;height:19px;bottom:-14px;left:calc(50% - 5px)}
+table{border-collapse:collapse;width:100%}
+td{padding:9px 0;border-bottom:2px solid var(--ice);vertical-align:top;line-height:1.35}
+td:last-child{text-align:right;font-weight:900;font-size:20px;padding-left:14px}
+tr:last-child td{border:0;font-weight:900;font-size:22px}
+.tips{list-style:none;display:grid;gap:12px}
+.tips li{padding-left:34px;position:relative}
+.tips li::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;background:var(--lamp);clip-path:polygon(50% 0,63% 34%,100% 37%,72% 60%,81% 97%,50% 77%,19% 97%,28% 60%,0 37%,37% 34%)}
+#kraj{background:var(--ice);margin:0 -20px -56px;padding:34px 20px 44px;border-radius:24px 24px 0 0}
+#kraj .acts{display:flex;gap:14px;flex-wrap:wrap}
+#veza{font-weight:700;min-height:1.5em}
+@media(max-width:560px){body{font-size:17px}.two,.score{grid-template-columns:1fr}.need{grid-template-columns:1fr;gap:20px}.need>div{grid-template-columns:104px 1fr;gap:16px;align-items:center}.need .pic{height:auto;align-items:center;justify-content:center}.line>li{padding-left:54px}.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}.album{max-width:300px}}
+.prt{display:none}
+@media screen and (min-width:640px){#hero{height:400px;background:var(--deep)}#hero>svg{left:auto;right:0;width:56%}#hero div{inset:0 56% 0 0;display:grid;align-content:center;justify-items:center}h1{font-size:clamp(84px,12vw,150px)}#hero p{font-size:24px}}
+@media print{
+@page{size:A4;margin:12mm 15mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-size:11.5pt;line-height:1.4;background:#fff}
+#hero{height:108mm;border-radius:14px}#hero div{inset:7mm 0 auto;display:flex;justify-content:center;align-items:baseline;gap:6mm}h1{font-size:46pt}#hero p{font-size:19pt;margin:0}
+main{max-width:none;padding:8mm 0 0;gap:6.5mm}
+h2{font-size:22pt}h3{font-size:14pt}.lead{font-size:15pt}
+section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
+.need span{font-size:11.5pt}
+.line>li{padding-bottom:7mm;gap:2.5mm;break-inside:avoid}
+.board{grid-template-columns:78mm 1fr;align-items:center;gap:8mm;padding:4mm}.discs svg{width:13mm;height:13mm}
+.pcs{max-width:135mm}#karta{grid-template-columns:88mm 1fr;column-gap:8mm}#karta>h2,#karta>p{grid-column:1/-1}#karta .two{grid-template-columns:1fr;align-content:start}
+.ic{width:9mm;height:9mm}.two{gap:5mm 9mm}.two>div{gap:1.5mm}
+.score{grid-template-columns:62mm 1fr;gap:8mm}td{padding:1.6mm 0}td:last-child{font-size:14pt}tr:last-child td{font-size:15pt}
+#kraj{display:none!important}.prt{display:block;font-weight:900;font-size:15pt}
+.tips{gap:1.5mm}
+}
+</style>
+</head>
+<body>
+<header id="hero"><div><h1>Ćiro</h1><p>Pravila igre</p></div></header>
+<main>
+  <section>
+    <p class="lead">Svi putujete istim vozom kroz Bosnu i Hercegovinu, ali svako potajno želi u druge gradove. Glasajte kuda voz ide, skupljajte razglednice i stignite u Sarajevo prije velikog snijega.</p>
+    <p class="dim">Za 2 do 5 putnika, od 6 godina. Jedna igra traje oko pola sata.</p>
+    <p class="prt">Igra: tariksulic-rps.github.io/ciro</p>
+  </section>
+
+  <section>
+    <h2>Prije polaska</h2>
+    <p>Otvori link sobe, napravi svog putnika i uđi u voz. Kad svi uđu, vožnja kreće. Svako tada dobija:</p>
+    <div class="need">
+      <div><div class="pic" id="nWish"></div><div><b>3 tajne želje</b><span>Dobiješ četiri grada i zadržiš tri. Što je grad dalje od Sarajeva, više vrijedi.</span></div></div>
+      <div><div class="pic" id="nCard"></div><div><b>3 karte pruge</b><span>Boja je vrsta pruge, a broj je ugalj. Poslije svakog glasanja vučeš novu.</span></div></div>
+      <div><div class="pic" id="nWhis"></div><div><b>Zviždaljke</b><span>Po 3 kad igraju dvoje, po 2 kad igra troje, po 1 kad vas je više.</span></div></div>
+    </div>
+  </section>
+
+  <section id="krug">
+    <h2>Jedan krug</h2>
+    <p>U svakom krugu drugi putnik je mašinovođa. Zatim ide ovih pet koraka.</p>
+    <ol class="line">
+      <li><h3>Glasajte kuda voz ide</h3>
+        <p>Svi tajno biraju po jednu kartu. Sabere se ugalj za svaku boju i pobjeđuje pruga s najviše uglja. Kad je izjednačeno, odlučuje mašinovođa.</p>
+        <div class="board"><div class="votes" id="votes"></div><div class="sum" id="sum"></div></div>
+        <p>Ko nije glasao za pobjednički smjer, dobija <b>somun</b>. Kad glasaš, možeš dati svoje somune ložaču: svaki dodaje jedan ugalj. Najviše možeš imati tri.</p></li>
+      <li><h3>Pogledajte vrijeme</h3>
+        <p>Voz stiže u novi grad i iz vreće izlazi jedan disk: sunce ili snijeg. <b>Sedmi snijeg zatvara prugu</b> i igra je gotova.</p>
+        <div class="discs" id="discs"></div></li>
+      <li><h3>Ispunite želje</h3>
+        <p>Ako je ovaj grad među tvojim željama, želja je ispunjena.</p></li>
+      <li><h3>Uzmite razglednice</h3>
+        <p>Svako uzima jednu i stavlja je na bilo koje slobodno mjesto u albumu. Prvi bira mašinovođa. Kad nema više razglednica, dobijaš somun. Postoji pet vrsta:</p>
+        <div class="pcs" id="pcs"></div></li>
+      <li><h3>Hoće li neko zviždati?</h3>
+        <p>Ko ima zviždaljku, može odvesti voz još jednu stanicu i sam bira smjer. Tada iz vreće izlaze <b>dva</b> diska, pa pazite na snijeg. U jednom krugu zviždi samo jedan putnik. Ako vas više želi, vodi onaj s najviše somuna.</p></li>
+    </ol>
+  </section>
+
+  <section id="karta">
+    <h2>Mapa</h2>
+    <p>Na mapi je 15 gradova. Iz svakog grada vodi najviše jedna pruga svake boje, pa boja karte kaže kuda ideš.</p>
+    <figure id="mapa"></figure>
+    <div class="two">
+      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#12343b"/><path d="M5.5 17.5v-5a6.5 6.5 0 0 1 13 0v5z" fill="#f6c64f"/></svg><h3>Tuneli</h3><p>U Konjicu, Višegradu, Jajcu i Tuzli možete otopiti snijeg. Mašinovođa potajno izabere jednu razglednicu i kaže samo jednu riječ. Ostali pogađaju koja je. Ako pogodi barem polovina, jedan snijeg nestaje.</p></div>
+      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" id="icStar"></svg><h3>Dolazak kući</h3><p>Od osmog kruga put se završava čim voz stigne u Sarajevo. Prije toga je Sarajevo stanica kao i svaka druga.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ko pobjeđuje?</h2>
+    <p>Ko ima najviše bodova. Ovako se broji primjer albuma:</p>
+    <div class="score"><div class="album" id="album" role="img" aria-label="Album s devet razglednica i četiri povezana para"></div>
+      <table><tbody>
+        <tr><td>Svaka razglednica: 1 bod</td><td id="sA"></td></tr>
+        <tr><td>Dvije iste vrste jedna do druge: 1 bod za svaki par</td><td id="sB"></td></tr>
+        <tr><td>Svih pet vrsta u albumu: 4 boda</td><td id="sC"></td></tr>
+        <tr><td>Ispunjene želje: 2, 3 ili 5 bodova, ovdje 3 i 5</td><td id="sD"></td></tr>
+        <tr><td>Ukupno</td><td id="sE"></td></tr>
+      </tbody></table></div>
+    <p>Ako vas snijeg pretekne, svima želje vrijede upola. Zato se isplati pomagati jedni drugima.</p>
+  </section>
+
+  <section>
+    <div class="two">
+      <div><h3>Kad igraju dvoje</h3><p>U svakom glasanju glasa i voz: iz špila se okrene još jedna karta i njen ugalj se sabere s vašim.</p></div>
+      <div><h3>Kad igra dijete</h3><p>Na početku uključi „Igra dijete“. Dijete zadrži sve četiri želje i kreće s dva somuna.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Za prvu vožnju</h2>
+    <ul class="tips">
+      <li>Zadrži želje koje su blizu jedna drugoj.</li>
+      <li>Kad tvoj smjer nema šanse, potroši slabu kartu. Svejedno dobijaš somun.</li>
+      <li>Kad padnu četiri snijega, razmišljajte o tunelu i putu kući.</li>
+    </ul>
+  </section>
+
+  <section id="kraj">
+    <h2>Spremni za put?</h2>
+    <p class="scr">Prije igre provjeri da li tvoj telefon može igrati s drugima. Traje nekoliko sekundi.</p>
+    <div class="acts"><button class="go alt" id="proba">Provjeri vezu</button><a class="go" href="https://tariksulic-rps.github.io/ciro/">Otvori igru</a></div>
+    <p id="veza" role="status"></p>
+    <p class="dim">Ovo je probna verzija. Tekstovi na razglednicama su još nacrt.</p>
+  </section>
+</main>
+<script src="data.js?v=3"></script><script src="avatar.js?v=3"></script><script src="board.js?v=3"></script><script src="mqtt.min.js?v=3"></script><script src="net.js?v=3"></script>
+<script>
+(() => {
+  const D = CiroData, B = CiroBoard, A = CiroAvatar, $ = i => document.getElementById(i);
+  $('hero').insertAdjacentHTML('afterbegin', B.poster);
+  const wish = (t, v, f = '#f0b429') => `<span class="wish">${B.STAR(f)}${t} +${v}</span>`;
+  const tc = (c, v) => `<div class="tc" style="--c:${D.TRACKS[c].color}"><span class="sc"><svg viewBox="0 0 120 66" aria-hidden="true">${B.SCENE[c]}</svg></span><span class="num">${v}</span><span class="coal">${B.COAL.repeat(v)}</span></div>`;
+  const cards = Object.entries(D.CARDS).flatMap(([t, l]) => l.map(c => ({ t, type: c[0], name: c[1], art: c[2] })));
+  const used = new Set(), take = (type, art) => { const c = cards.find(x => x.type === type && !used.has(x.art) && (!art || x.art === art)); used.add(c.art); return c; };
+  $('nWish').innerHTML = `<div style="display:grid;gap:5px;justify-items:start">${wish('Neum', 5)}${wish('Jajce', 3)}</div>`;
+  $('nCard').innerHTML = `<div style="width:62px">${tc(2, 2)}</div>`;
+  $('nWhis').innerHTML = `<div style="width:66px">${B.WHISTLE}</div>`;
+  const who = [['Nana', 0, 2], ['Dedo', 0, 1], ['Lejla', 1, 2]];
+  $('votes').innerHTML = who.map(([n, c, v]) => `<div class="vote">${tc(c, v)}<span class="f">${A.avatar(A.BOTS.find(b => b.name === n).av)}</span>${n}</div>`).join('');
+  const bad = c => `<span class="badge" style="--c:${D.TRACKS[c].color}">${B.trackIcon(c)}</span>`;
+  $('sum').innerHTML = `<div>${bad(0)}<span>2 + 1 = 3, voz ide rijekom</span></div><div>${bad(1)}<span>2, Lejla dobija somun</span></div>`;
+  $('discs').innerHTML = B.SUN + B.SNOWDISC;
+  $('pcs').innerHTML = D.TYPES.map((t, i) => { const c = take(i); return `<div class="pc" style="--c:${t.color};--d:${t.dark}"><span class="im">${B.art(c.art)}</span><span class="ty">${t.name}</span></div>`; }).join('');
+  $('mapa').innerHTML = B.map; const p = D.TOWNS.Sarajevo;
+  $('train').setAttribute('transform', `translate(${p.x + 4} ${p.y + 12}) scale(.8)`); document.querySelectorAll('.puff').forEach(e => e.remove());
+  $('icStar').innerHTML = '<path d="M12 1L23 11H20V22H4V11H1z" fill="#d5392d"/><rect x="9.5" y="14" width="5" height="8" fill="#ffe9a8"/>';
+  const al = [0, 0, 1, 2, 1, 1, 2, 3, 4]; let pairs = 0; used.clear();
+  $('album').innerHTML = al.map((k, i) => { const c = take(k); let l = ''; if (i % 3 < 2 && al[i + 1] === k) { l += '<i class="lk h"></i>'; pairs++; } if (i < 6 && al[i + 3] === k) { l += '<i class="lk v"></i>'; pairs++; } return `<div style="--c:${D.TYPES[k].color}">${B.art(c.art)}${l}</div>`; }).join('');
+  const s = [9, pairs, 4, 8]; ['sA', 'sB', 'sC', 'sD'].forEach((i, k) => { $(i).textContent = s[k]; }); $('sE').textContent = s.reduce((a, b) => a + b);
+  $('proba').onclick = async () => {
+    $('proba').disabled = true; $('veza').textContent = 'Provjeravam…';
+    try { const r = await CiroNet.test(); $('veza').textContent = `Veza radi. Možeš igrati s drugima. (${r.relay}, ${r.ms} ms)`; }
+    catch (e) { $('veza').textContent = 'Veza ne radi na ovoj mreži. Probaj s mobilnim internetom ili drugim Wi-Fi-jem, pa provjeri ponovo.'; }
+    $('proba').disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
