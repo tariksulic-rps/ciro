@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<title>Ćiro</title>
+<meta name="description" content="Porodična igra: jedan voz, svako potajno želi negdje drugo, a snijeg pada.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Ćiro: uđi u voz">
+<meta property="og:description" content="Napravi svog putnika i igraj s nama. Stignite u Sarajevo prije snijega.">
+<meta name="theme-color" content="#0c2f36">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d5392d'/%3E%3Cpath d='M7 21V9h8v4h8a3 3 0 0 1 3 3v5zM19 13V8h5v5' fill='%23fff'/%3E%3Ccircle cx='12' cy='23' r='3.500' fill='%23f6c64f'/%3E%3Ccircle cx='21' cy='23' r='3.500' fill='%23f6c64f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* winter railway: spruce teal night, snow white, locomotive red, lamp yellow, carriage green */
+:root{color-scheme:dark;--bg:#123f47;--deep:#0c2f36;--mid:#1c5660;--snow:#f5fafa;--ink:#12343b;--soft:#cfe2e3;--red:#d5392d;--lamp:#f6c64f;--car:#2c7a48;--card:#1f5c36}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--snow);font:500 16px/1.45 Rubik,"Trebuchet MS",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.go{min-height:54px;padding:10px 24px;border-radius:14px;background:var(--red);color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 0 #8f211a;position:relative;overflow:hidden}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f211a}
+.go:disabled{background:#6b8c90;box-shadow:none;color:#dbe7e8;cursor:default}
+.go .bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:rgba(255,255,255,.55);transform-origin:left;animation:drain linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+.alt{min-height:54px;padding:10px 18px;border-radius:14px;background:var(--mid);font-weight:700;box-shadow:0 4px 0 #0d3a42}
+.alt:active{transform:translateY(3px);box-shadow:0 1px 0 #0d3a42}
+.alt:disabled{opacity:.45}
+.small{font-size:14px;color:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the carriage: used in the lobby and above every turn */
+.wagon{--h:62px;position:relative;margin:0 auto 13px;padding:13px 9px 9px;background:linear-gradient(var(--car) 62%,var(--card) 62%);border-radius:12px 12px 7px 7px;display:flex;gap:7px;width:100%}
+.wagon::before{content:"";position:absolute;left:-5px;right:-5px;top:-5px;height:12px;border-radius:8px 8px 3px 3px;background:#0a262c}
+.wagon::after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:20px;background:radial-gradient(circle at 10px 10px,#fff 3px,var(--red) 3.5px 9.5px,transparent 10px) 7% 0/20px 20px no-repeat,radial-gradient(circle at 10px 10px,#fff 3px,var(--red) 3.5px 9.5px,transparent 10px) 19% 0/20px 20px no-repeat,radial-gradient(circle at 10px 10px,#fff 3px,var(--red) 3.5px 9.5px,transparent 10px) 81% 0/20px 20px no-repeat,radial-gradient(circle at 10px 10px,#fff 3px,var(--red) 3.5px 9.5px,transparent 10px) 93% 0/20px 20px no-repeat}
+.seat{flex:1 1 0;max-width:150px;position:relative;display:grid;justify-items:center;align-content:start}
+.win{width:100%;height:var(--h);border-radius:9px 9px 5px 5px;background:linear-gradient(#ffeebb,#f9d27a);box-shadow:inset 0 0 0 3px #f5ead0;display:grid;place-items:end center;overflow:hidden;position:relative}
+.win svg.face{max-width:calc(100% - 4px);width:calc(var(--h) - 9px);height:calc(var(--h) - 9px);margin-bottom:3px}
+.seat.free .win{background:#143f3f;box-shadow:inset 0 0 0 3px #79a58a;place-items:center;color:#a9c9b4;font-size:13px;line-height:1.1;text-align:center}
+.seat.free i{width:22px;height:22px;border-radius:50%;border:3px dashed #79a58a}
+.seat b{font-size:14px;line-height:1.15;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .st{display:flex;gap:5px;font-size:14px;font-weight:700;line-height:1.2;color:#e4f2e7}
+.seat .st span{display:flex;align-items:center;gap:2px}
+.st svg{width:15px;height:15px}
+.seat.boss .win{box-shadow:inset 0 0 0 3px var(--lamp),0 0 0 2px var(--lamp)}
+.seat .cap{position:absolute;top:-13px;left:50%;transform:translateX(-50%);width:34px;height:22px;z-index:2}
+.seat .mark{position:absolute;right:-3px;top:-5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;z-index:2;background:var(--snow)}
+.seat .mark.ok{background:#36b36a}.seat .mark svg{width:15px;height:15px}
+.seat .mark.wait i{width:5px;height:5px;border-radius:50%;background:var(--ink);box-shadow:-6px 0 0 var(--ink),6px 0 0 var(--ink);animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.25}}
+.seat.off .win{filter:grayscale(1) brightness(.7)}
+</style>
+</head>
+<body>
+
+<style>
+#start{min-height:100%;display:flex;flex-direction:column;background:var(--deep)}
+#poster{flex:0 0 auto;height:clamp(210px,34vh,380px);position:relative;overflow:hidden}
+#poster>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#start h1{position:absolute;left:0;right:0;top:clamp(10px,2.5vh,40px);text-align:center;font-weight:900;font-size:clamp(66px,17vw,130px);line-height:.95;color:#fff;letter-spacing:-.02em}
+.in{padding:18px max(18px,5vw) 28px;max-width:640px;width:100%;margin:0 auto;display:grid;gap:16px;align-content:start}
+.in h2{font-size:25px;font-weight:900;line-height:1.1}
+.in>p{color:var(--soft)}
+#maker{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px 16px;align-items:center}
+#look{width:118px;height:118px;position:relative}#look svg{width:118px;height:118px;display:block}
+#dice{position:absolute;right:-6px;bottom:-4px;width:46px;height:46px;border-radius:14px;background:var(--snow);display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#dice svg{width:28px;height:28px}
+#maker label{font-weight:700;display:grid;gap:5px}
+#nm{width:100%;height:52px;border-radius:12px;border:0;background:var(--snow);color:var(--ink);font-weight:700;font-size:20px;padding:0 14px}
+#tabs{display:flex;gap:6px;overflow-x:auto;grid-column:1/-1;scrollbar-width:none}
+#tabs button{flex:1 0 auto;min-height:44px;padding:0 12px;border-radius:12px;background:var(--bg);font-weight:700;font-size:15px;padding-left:9px;padding-right:9px}
+#tabs button[aria-pressed=true]{background:var(--snow);color:var(--ink)}
+#opts{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#opts button{border-radius:50%;padding:3px;aspect-ratio:1}#opts svg{width:100%;height:100%;display:block}
+#opts button[aria-pressed=true]{box-shadow:0 0 0 4px var(--lamp)}
+.tick{display:flex;gap:12px;align-items:center;text-align:left;min-height:46px}
+.tick i{flex:none;width:30px;height:30px;border-radius:9px;background:var(--mid);display:grid;place-items:center}
+.tick[aria-pressed=true] i{background:var(--snow)}
+.tick[aria-pressed=true] i::after{content:"";width:8px;height:14px;border:solid var(--red);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#codeRow{display:flex;gap:10px;align-items:center}
+#codeIn{flex:1;height:52px;border-radius:12px;border:2.5px solid var(--mid);background:var(--bg);text-align:center;font-weight:700;font-size:20px;letter-spacing:.14em;text-transform:uppercase}
+#codeIn::placeholder{letter-spacing:0;font-size:16px;font-weight:500;color:var(--soft);text-transform:none}
+#msg{background:var(--snow);color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:700}
+#msg:empty{display:none}
+#lobby .wagon{--h:78px;margin-top:8px}
+#code{font-weight:900;font-size:46px;line-height:1;letter-spacing:.08em}
+#share{display:flex;gap:16px;align-items:center;background:var(--bg);border-radius:16px;padding:14px}
+#qr{width:112px;height:112px;background:#fff;border-radius:10px;padding:7px;flex:none}#qr svg{display:block;width:100%;height:100%}
+.step{display:flex;align-items:center;gap:12px}
+.step .alt{min-width:52px;font-size:24px;padding:4px}
+.step output,.step strong{font-size:22px;font-weight:900;min-width:1.2em;text-align:center}
+.step svg{width:30px;height:30px}
+@media(min-width:900px){#start{flex-direction:row}#poster{flex:1 1 50%;height:auto}#start h1{font-size:clamp(100px,13vw,170px)}#start .in{flex:1 1 50%;align-content:center;padding-inline:clamp(28px,5vw,72px)}}
+</style>
+<main id="start">
+  <div id="poster"><h1>Ćiro</h1></div>
+  <section class="in" id="home">
+    <h2 id="hello">Napravi svog putnika</h2>
+    <div id="maker">
+      <div id="look"><div id="lookIn"></div><button id="dice" aria-label="Nasumičan putnik"><svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="5" fill="#d5392d"/><g fill="#fff"><circle cx="9" cy="9" r="2.300"/><circle cx="19" cy="9" r="2.300"/><circle cx="14" cy="14" r="2.300"/><circle cx="9" cy="19" r="2.300"/><circle cx="19" cy="19" r="2.300"/></g></svg></button></div>
+      <label for="nm">Tvoje ime<input id="nm" maxlength="12" autocomplete="off" placeholder="Upiši ime"></label>
+      <div id="tabs"></div><div id="opts"></div>
+    </div>
+    <button class="tick" id="junior" aria-pressed="false"><i></i><span>Igra dijete<br><span class="small">Pomoć: četiri želje i dva somuna na početku</span></span></button>
+    <div id="msg" role="status"></div>
+    <button class="go" id="enter" hidden></button>
+    <button class="go" id="make">Igraj s prijateljima</button>
+    <div class="two"><button class="alt" id="solo">Igraj protiv računara</button><button class="alt" id="rulesBtn">Kako se igra</button></div>
+    <div id="codeRow"><input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Imaš kod sobe?" aria-label="Kod sobe"><button class="alt" id="codeGo">Uđi</button></div>
+  </section>
+  <section class="in" id="lobby" hidden>
+    <h2>Čekamo putnike</h2>
+    <div class="wagon" id="seats"></div>
+    <div id="share"><div id="qr"></div><div><span class="small">Kod sobe</span><div id="code"></div><p class="small">Pošalji link ili pokaži sliku. Ko otvori, ulazi u voz.</p></div></div>
+    <button class="alt" id="send">Pošalji link</button>
+    <div class="step" id="botRow"><span>Računar vodi</span><button class="alt" id="botLess" aria-label="Manje">−</button><output id="botN">0</output><button class="alt" id="botMore" aria-label="Više">+</button><span id="botWord">putnika</span></div>
+    <button class="go" id="depart">Kreni na put</button>
+    <p class="small" id="lobbyNote"></p>
+    <button class="alt" id="leave">Izađi iz sobe</button>
+  </section>
+</main>
+
+<style>
+#game{display:flex;flex-direction:column;min-height:100%;max-width:1320px;margin:0 auto}
+#left,#right{display:contents}#map{order:1}#crew{order:2}#panel{order:3}#wishBox{order:4}#albBox{order:5}
+#bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--deep)}
+#round{font-weight:700;white-space:nowrap}#net{width:11px;height:11px;border-radius:50%;background:#36b36a;flex:none}#net.bad{background:var(--lamp);animation:blink .7s infinite alternate}
+#snow{display:flex;gap:3px;margin-left:auto}
+#snow i{width:21px;height:21px;border-radius:50%;background:var(--mid);display:grid;place-items:center;transition:background .3s}
+#snow i svg{width:15px;height:15px;opacity:.35}
+#snow i.on{background:#fff}#snow i.on svg{opacity:1}
+#snow i.new{animation:pop .6s}
+@keyframes pop{40%{transform:scale(1.6)}}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--mid);display:grid;place-items:center;font-weight:900;font-size:20px;flex:none}
+.ic svg{width:22px;height:22px}
+#map{position:relative;background:#7fb9d0;overflow:hidden}
+#map>svg{display:block;width:100%;height:auto}
+.land{fill:color-mix(in srgb,#f3f8f9 calc(var(--sn,0)*1%),#a7cf8b);transition:fill 1.2s}
+.lowland{fill:color-mix(in srgb,#dfeaee calc(var(--sn,0)*1%),#8fbd75);transition:fill 1.2s}
+.edge{transition:opacity .35s}.dim{opacity:.36}
+.exit .glow{animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.4}to{opacity:1}}
+.puff{animation:puff 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes puff{from{transform:none;opacity:.9}to{transform:translate(-26px,-24px) scale(2.100);opacity:0}}
+.flake{animation:fall 7s linear infinite}
+@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(720px)}}
+#toast{position:absolute;left:8px;bottom:8px;background:var(--snow);color:var(--ink);font-weight:700;padding:8px 13px;border-radius:12px;max-width:33%;line-height:1.2;font-size:clamp(14px,2.1vw,17px);box-shadow:0 3px 0 rgba(12,47,54,.35)}
+#toast:empty{display:none}
+#crew .wagon{--h:54px}
+#crew{padding:19px 14px 6px;background:linear-gradient(#0c2f36,#123f47)}
+#panel{padding:10px 14px 20px;display:grid;gap:12px;align-content:start}
+#panel h2{font-size:23px;line-height:1.1;font-weight:900}
+#panel>p{color:var(--soft)}
+.cards{display:flex;gap:10px;justify-content:center;padding-top:6px}
+.tc{flex:1 1 0;max-width:150px;border-radius:14px;background:#fff;color:var(--ink);padding:6px 6px 9px;display:grid;justify-items:center;box-shadow:0 5px 0 rgba(0,0,0,.3);position:relative;transition:transform .15s;align-content:start}
+.tc .sc{display:block;width:100%;border-radius:9px;overflow:hidden;background:var(--c)}.tc .sc svg{display:block;width:100%;height:auto}
+.tc .num{width:48px;height:48px;margin-top:-26px;border-radius:50%;background:var(--c);border:4px solid #fff;color:#fff;font-size:27px;font-weight:900;display:grid;place-items:center;line-height:1;position:relative}
+.tc .to{font-size:15px;font-weight:700;line-height:1.15;text-align:center;min-height:2.3em;display:grid;place-items:center}
+.tc .coal{display:flex;gap:3px;height:12px;margin:3px 0 1px}.tc .coal svg{width:15px;height:12px}
+.tc.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--lamp),0 13px 0 rgba(0,0,0,.3)}
+.tc.off{filter:grayscale(.85) brightness(.8)}
+#panel .step{justify-content:center}
+.bot{display:flex;gap:10px;flex-wrap:wrap}.bot>*{flex:1 1 auto}
+.res{display:grid;gap:8px}
+.res>div{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border-radius:12px;background:var(--deep)}
+.res>div.win{background:var(--snow);color:var(--ink);height:auto;width:auto;box-shadow:none;overflow:visible}
+.res .badge{width:40px;height:40px;border-radius:10px;background:var(--c);display:grid;place-items:center;flex:none}
+.res .badge svg{width:26px;height:26px}
+.who{display:flex;margin-left:auto;gap:4px}
+.who span{position:relative;width:36px}.who svg{width:36px!important;height:36px!important;display:block;margin:0!important}
+.who em{position:absolute;right:-3px;bottom:-4px;background:var(--red);color:#fff;border-radius:8px;font:700 13px/1 Rubik,sans-serif;padding:3px 5px}
+.res strong{font-size:26px;font-weight:900;width:1.2em;text-align:center}
+.pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:9px}
+.pc{background:#fff;color:var(--ink);border-radius:7px;padding:5px;text-align:left;display:flex;flex-direction:column;box-shadow:0 3px 0 rgba(0,0,0,.28);cursor:default}
+button.pc{cursor:pointer}
+.pc .im{border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--c) 45%,#fff);position:relative;display:block}
+.pc .im svg{display:block;width:100%;height:auto}
+.pc .nm{font-size:13px;line-height:1.15;font-weight:700;padding:5px 2px 2px;min-height:2.8em}
+.pc .ty{display:block;font-size:13px;font-weight:500;background:var(--c);color:#fff;border-radius:4px;padding:2px 6px;margin-top:auto}
+.pc .who{margin:5px 0 0}
+.pc.sel{outline:4px solid var(--lamp);outline-offset:1px}
+.pcs.thin{grid-template-columns:repeat(3,minmax(0,1fr))}
+#album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:340px;width:100%;margin:0 auto;background:#7a4a2c;border-radius:12px;padding:10px;box-shadow:inset 0 0 0 3px #5f3820}
+#album>*{aspect-ratio:120/92;border-radius:5px;position:relative}
+#album .slot{border:2.5px dashed #c99a72;width:100%}
+#album .slot.can{border-color:#fff;background:rgba(255,255,255,.18)}
+#album .slot em{font:900 20px/1 Rubik,sans-serif;color:#fff}
+#album .got{background:var(--c);padding:4px}
+#album .got svg{display:block;width:100%;height:100%;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,#fff)}
+#album .lk{position:absolute;background:var(--lamp);z-index:2;border-radius:4px}
+#album .lk.h{width:16px;height:9px;right:-12px;top:calc(50% - 5px)}#album .lk.v{width:9px;height:16px;bottom:-12px;left:calc(50% - 5px)}
+#wishBox,#albBox{padding:4px 14px 16px;display:grid;gap:10px;align-content:start}
+#game h3{font-size:17px;font-weight:700}
+#wishes{display:flex;gap:8px;flex-wrap:wrap}
+.wish{display:flex;gap:7px;align-items:center;background:var(--snow);color:var(--ink);border-radius:9px;padding:6px 11px;font-weight:700;min-height:40px}
+.wish svg{width:20px;height:20px}.wish.ok{background:var(--lamp)}
+button.wish{min-height:58px;font-size:18px;flex:1 1 44%;justify-content:center}button.wish[aria-pressed=true]{background:var(--lamp);box-shadow:0 0 0 3px #fff}
+.say{background:var(--snow);color:var(--ink);border-radius:14px;padding:12px 16px;font-size:18px;display:flex;gap:12px;align-items:center}
+.say svg.face{width:54px;height:54px;flex:none}.say b{font-size:22px;font-weight:900;overflow-wrap:anywhere}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.words button{background:var(--snow);color:var(--ink);border-radius:12px;min-height:54px;font-weight:700}
+.own{display:flex;gap:8px}.own input{flex:1;height:54px;border:0;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 2.5px var(--mid);padding:0 14px;font-weight:700}
+.tbl{overflow-x:auto}
+.score{width:100%;border-collapse:collapse;font-size:15px}.score th,.score td{padding:7px 3px;text-align:center;border-bottom:1px solid var(--mid)}
+.score th{font-size:13px;font-weight:700;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.score th:first-child,.score td:first-child{text-align:left}.score thead svg{width:42px;height:42px;display:block;margin:0 auto 3px}
+.score tr:last-child td{font-weight:900;font-size:22px;border:0}.score .top{color:var(--lamp)}
+.disc{display:flex;gap:12px;justify-content:center}.disc svg{width:80px;height:80px;animation:flip .6s}
+@keyframes flip{from{transform:rotateY(180deg) scale(.6)}}
+.pc.off{opacity:.5}
+@media(max-width:380px){#snow i{width:18px;height:18px}}
+@media(min-width:900px){
+ #game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);align-items:start}
+ #bar{grid-column:1/-1}
+ #left{display:block;position:sticky;top:0}#right{display:flex;flex-direction:column}
+ #map{border-radius:0 0 18px 0}#wishBox{padding-top:14px}#crew{background:none}#albBox{padding-bottom:26px}
+ .pcs{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+}
+</style>
+<main id="game" hidden>
+  <div id="bar"><i id="net" hidden></i><span id="round"></span><div id="snow" role="img"></div><button class="ic" id="snd" aria-label="Zvuk"></button><button class="ic" id="help" aria-label="Kako se igra">?</button></div>
+  <div id="left">
+    <div id="map"><div id="toast" role="status"></div></div>
+    <section id="wishBox"><h3>Tvoje želje</h3><div id="wishes"></div></section>
+  </div>
+  <div id="right">
+    <div id="crew"><div class="wagon" id="car"></div></div>
+    <section id="panel"></section>
+    <section id="albBox"><h3>Tvoj album</h3><div id="album"></div></section>
+  </div>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;background:var(--snow);color:var(--ink);max-width:560px;width:calc(100% - 28px);padding:22px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:rgba(6,28,33,.72)}
+dialog h2{font-size:28px;font-weight:900;margin-bottom:10px}
+dialog ol{padding-left:1.3em;margin:0 0 14px}dialog li{margin-bottom:8px}dialog p{margin-bottom:12px}
+</style>
+<dialog id="rules">
+  <h2>Kako se igra</h2>
+  <p>Svi se vozite istim vozom. Svako ima svoje tajne želje: gradove koje želi posjetiti.</p>
+  <ol>
+    <li><b>Glasanje.</b> Svi tajno biraju jednu kartu. Boja je pruga, broj je ugalj. Pobjeđuje pruga s najviše uglja. Ko glasa za drugi smjer, dobija somun. Somun za ložača je jedan ugalj više.</li>
+    <li><b>Vrijeme.</b> Iz vreće izlazi sunce ili snijeg. Sedmi snijeg zatvara prugu.</li>
+    <li><b>Dolazak.</b> Želja za taj grad se ispunjava. Svako uzima jednu razglednicu i stavlja je u album.</li>
+    <li><b>Zviždaljka.</b> Ko ima zviždaljku, može povesti voz još jednu stanicu. Tada iz vreće izlaze dva diska. Ako više igrača želi zviždati, vodi onaj s najviše somuna.</li>
+  </ol>
+  <p><b>Tuneli</b> su u Konjicu, Višegradu, Jajcu i Tuzli. Mašinovođa kaže jednu riječ, a ostali pogađaju razglednicu. Ako pogodi barem polovina, jedan snijeg se topi.</p>
+  <p><b>Kraj.</b> Od osmog kruga put se završava čim voz stigne u Sarajevo. Ako vas snijeg pretekne, želje vrijede upola.</p>
+  <p><b>Bodovi:</b> 1 za svaku razglednicu, 1 za svaki par iste vrste jedan do drugog, 4 za svih pet vrsta u albumu i bodovi za ispunjene želje.</p>
+  <button class="go" id="closeRules">Zatvori</button>
+</dialog>
+
+<script src="engine.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="avatar.js?v=1"></script>
+<script src="qrcode.js?v=1"></script>
+<script src="mqtt.min.js?v=1"></script>
+<script src="net.js?v=1"></script>
+<script src="board.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
