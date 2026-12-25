@@ -2,7 +2,7 @@
    Every phone runs the same game from the same seed and sends only choices, so nobody has to be the server.
    Messages go through a free public MQTT relay and are encrypted with a key made from the room code. */
 (function (root) {
-  const RELAYS = root.CIRO_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const RELAYS = root.CIRO_RELAYS || ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   const LETTERS = 'ABCDEFGHJKLMNPRSTUVZ23456789';          // no letters that look alike; the first one names the relay
   const enc = new TextEncoder(), dec = new TextDecoder();
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -19,8 +19,7 @@
       c.on('error', () => {});
     });
   }
-  async function newCode() {                              // first relay that answers
-    
+  async function newCode() {                              // first relay that answers; the one on the normal web port comes first, strict networks let it through
     for (let k = 0; k < RELAYS.length; k++) {
       const i = k;
       try { const c = await open(RELAYS[i], 6000); c.end(true); const firsts = [...LETTERS].filter((_, j) => j % RELAYS.length === i); return firsts[rnd(firsts.length)] + Array.from({ length: 4 }, () => LETTERS[rnd(LETTERS.length)]).join(''); } catch (e) { /* next one */ }
