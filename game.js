@@ -21,7 +21,7 @@
   const saveMe = () => store.set('putnik', mine);
 
   /* ---------- the running game: seed, players and every choice so far ---------- */
-  const S = { k: 0, start: null, log: {}, n: 0, need: {}, waiters: {}, replayTo: 0, wait: null, sent: {}, auto: {} };
+  const S = { k: 0, start: null, log: {}, n: 0, need: {}, waiters: {}, replayTo: 0, wait: null, sent: {}, auto: {}, tips: {} };
   const room = { net: null, code: '', host: false, bots: 0, seen: {}, lastLog: 0 };
   const online = () => !!room.net;
   const put = (n, v) => { if (n in S.log) return; S.log[n] = v; const w = S.waiters[n]; if (w) { delete S.waiters[n]; w(v); } drawCrew(); drawWait(); };
@@ -36,7 +36,7 @@
     if (p.bot) return Promise.resolve(bot());
     S.need[n] = { p, bot, since: Date.now() };
     const got = logged(n);
-    if (p === me && !(n in S.log)) ui().then(v => { if (id === run && !(n in S.log)) { submit(n, v); if (online()) { S.wait = S.wait || ''; panel('<p>Šaljem…</p>'); } } });
+    if (p === me && !(n in S.log)) { requestAnimationFrame(reveal); ui().then(v => { if (id === run && !(n in S.log)) { submit(n, v); if (online()) { S.wait = S.wait || ''; panel('<p>Šaljem…</p>'); } } }); }
     drawCrew();
     return new Promise(ok => got.then(v => { if (id !== run) return; delete S.need[n]; if (p === me) dropChoice(); drawCrew(); ok(v); }));
   }
@@ -45,17 +45,38 @@
     const r = g.r; g.r = Math.random; let v; try { v = x.bot(); } finally { g.r = r; }
     submit(n, v);
   }
+  /* on a phone, bring the buttons into view when it is my turn; the map is shown again when the train moves */
+  function reveal() { if (innerWidth >= 900 || FAST) return; const over = $('panel').getBoundingClientRect().bottom - innerHeight; if (over > 0) scrollBy({ top: Math.min(over, $('map').getBoundingClientRect().bottom - 60), behavior: calm ? 'auto' : 'smooth' }); }
   const catching = () => S.n < S.replayTo;               // playing back what already happened
 
   /* ---------- waiting, clicking ---------- */
   const wait = ms => new Promise(ok => { const id = run; setTimeout(() => { if (id === run) ok(); }, FAST || catching() ? 0 : ms); });
   const panel = html => { S.waitDrawn = null; $('panel').innerHTML = html; };
-  const toast = t => { $('toast').textContent = t; };
+  /* the line that says what is happening and why; every line also goes to the list in the points window */
+  const STEPS = ['Glasanje', 'Vrijeme', 'Dolazak', 'Bodovi'];
+  let story = [];
+  function now(text, step = null, keep = true) {
+    $('nowText').innerHTML = text;
+    if (step !== null) $('steps').innerHTML = STEPS.map((n, i) => `<li class="${i === step ? 'on' : i < step ? 'past' : ''}">${n}</li>`).join('');
+    if (keep && g) { story.unshift({ r: g.round, text }); story.length = Math.min(story.length, 60); if ($('points').open) drawPoints(); }
+  }
+  /* short explanations, shown the first time something happens, until this person has finished one game */
+  const TIPS = {
+    cilj: 'Svi ste u istom vozu, ali svako ima svoje tajne želje. Kad voz stigne u tvoj grad, dobijaš bodove. Zato nagovaraj, blefiraj i glasaj.',
+    glas: 'Odaberi kuda želiš, pa koliko uglja ulažeš. Pobjeđuje smjer s najviše uglja. Uloženi ugalj se vraća tek kad potrošiš sva tri, pa jaki čuvaj za važna glasanja.',
+    somun: 'Somun je jedan ugalj više. Dobijaš ga kad tvoj smjer ne prođe i kad je sunčano.',
+    sunce: 'Sunce je dobra vijest: svaki putnik dobija somun.',
+    snijeg: 'Snijeg zatvara jednu prugu. Do svakog grada se i dalje može doći, ali ponekad drugim putem.',
+    tunel: 'U tunelu je mrak, pa se igra pogađanje. Mašinovođa potajno odabere jednu razglednicu i napiše nešto što na nju podsjeća. Ostali pogađaju koja je. Najbolje je kad pogode neki, ali ne svi: tada mašinovođa i oni koji su pogodili dobijaju po 2 boda. Čim neko pogodi, otvara se jedna zatvorena pruga.',
+    album: 'Svaka razglednica nosi bod. Dvije iste vrste jedna do druge nose još jedan, a svih pet vrsta u albumu još četiri.',
+    bodovi: 'Ovo je poredak do sada. Neispunjene želje ostalih ne vidiš. Poredak možeš otvoriti kad god želiš, dugmetom s peharom.',
+  };
+  const tip = k => { if (!me || catching() || (store.get('zna') && !window.CIRO_TIPS)) return ''; if (!(k in S.tips)) S.tips[k] = g.round; return S.tips[k] === g.round ? `<div class="tip">${TIPS[k]}</div>` : ''; };
   let drop = null;
   const dropChoice = () => { if (drop) { drop(); drop = null; } };
   const choice = () => new Promise(ok => {               // a click on [data-v] in the panel or the album
     dropChoice();
-    const h = e => { const b = e.target.closest('#panel [data-v],#album [data-v]'); if (!b || b.disabled) return; let v = b.dataset.v; if (v === 'own') { v = $('ownWord').value.trim().slice(0, 16); if (!v) { $('ownWord').focus(); return; } v = 'w:' + v; } dropChoice(); play('tap'); ok(v); };
+    const h = e => { const b = e.target.closest('#panel [data-v],#album [data-v]'); if (!b || b.disabled) return; let v = b.dataset.v; if (v === 'own') { v = $('ownWord').value.trim().slice(0, 24); if (!v) { $('ownWord').focus(); return; } v = 'w:' + v; } dropChoice(); play('tap'); ok(v); };
     document.addEventListener('click', h); drop = () => document.removeEventListener('click', h);
   });
   /* reading pause. Together with others it goes on by itself, so nobody waits for one phone. */
@@ -78,9 +99,11 @@
     if (S.waitDrawn !== html) { panel(html); S.waitDrawn = html; }
   }
   $('panel').addEventListener('click', e => { const b = e.target.closest('[data-gone]'); if (b) { const n = +b.dataset.gone; b.disabled = true; S.auto[S.need[n].p.pid] = true; takeOver(n); } });
+  $('panel').addEventListener('click', e => { const b = e.target.closest('[data-idea]'); if (b) { const l = b.dataset.idea.split('|'); $('ownWord').value = l[Math.floor(Math.random() * l.length)]; } });
   setInterval(drawWait, 1000);
 
   const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c;
+  const stops = n => `${n} ${plural(n, 'stanica', 'stanice', 'stanica')}`;
   const who = p => p === me ? 'Ti' : esc(p.name);
   const face = p => A.avatar(p.av);
   const pcard = (card, i, extra = '', below = '') => { const t = D.TYPES[card[0]], tag = i === null ? 'div' : 'button'; return `<${tag} class="pc ${extra}" ${i === null ? '' : `data-v="${i}"`} style="--c:${t.dark}"><span class="im" style="--c:${t.color}">${B.art(card[2])}</span><span class="nm">${esc(card[1])}</span><span class="ty">${t.name}</span>${below}</${tag}>`; };
@@ -108,12 +131,21 @@
   $('map').insertAdjacentHTML('afterbegin', B.map);
   const trainEl = $('train'); let facing = 1;
   const putTrain = (x, y) => trainEl.setAttribute('transform', `translate(${x + 15 * facing} ${y + 15}) scale(${.92 * facing} .92)`);
-  function drawBar(fresh = 0) {
-    $('round').textContent = g.round ? `Krug ${g.round}` : 'Polazak';
-    $('snow').setAttribute('aria-label', `Snijeg ${g.snow} od ${g.rules.storm}`);
-    $('snow').innerHTML = Array.from({ length: g.rules.storm }, (_, i) => `<i class="${i < g.snow ? 'on' : ''} ${i < g.snow && i >= g.snow - fresh ? 'new' : ''}"><svg viewBox="0 0 24 24">${B.FLAKE}</svg></i>`).join('');
-    $('map').style.setProperty('--sn', Math.min(100, g.snow * 15));
-    document.querySelectorAll('.flake').forEach((f, i) => f.setAttribute('opacity', i < g.snow * 3.5 ? .95 : 0));
+  const HOUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l7 7h-2v6H3V8H1z" fill="currentColor"/></svg>';
+  /* snow on a closed track: drawn once for every track, shown when the track closes */
+  document.querySelectorAll('.edge').forEach(e => {
+    const path = e.querySelector('.glow'), m = path.getPointAtLength(path.getTotalLength() / 2);
+    e.insertAdjacentHTML('beforeend', `<g class="drift"><path d="${path.getAttribute('d')}" fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round" pathLength="100" stroke-dasharray="72 100" stroke-dashoffset="-14"/><circle cx="${m.x}" cy="${m.y}" r="19" fill="#2b6f9e" stroke="#fff" stroke-width="4"/><path d="M${m.x - 8} ${m.y - 8}l16 16M${m.x + 8} ${m.y - 8}l-16 16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>`);
+  });
+  const roadId = e => B.edgeOf(e[0], e[1]).id, roadName = e => `${e[0]} – ${e[1]}`;
+  function drawBar() {
+    const R = g.rules;
+    $('round').textContent = g.round ? `Krug ${g.round} od ${R.last}` : 'Polazak';
+    $('days').setAttribute('aria-label', `Krug ${g.round} od ${R.last}. Od kruga ${R.minRound} put završava u Sarajevu.`);
+    $('days').innerHTML = Array.from({ length: R.last }, (_, i) => `<i class="${i + 1 < g.round ? 'past' : i + 1 === g.round ? 'on' : ''} ${i + 1 >= R.minRound ? 'home' : ''}">${i + 1 === R.minRound ? HOUSE : ''}</i>`).join('');
+    $('map').style.setProperty('--sn', Math.min(100, g.closed.length * 16 + (g.round > 8 ? 12 : 0)));
+    document.querySelectorAll('.flake').forEach((f, i) => f.setAttribute('opacity', i < g.closed.length * 5 ? .95 : 0));
+    const ids = g.closed.map(roadId); document.querySelectorAll('.edge').forEach(e => e.classList.toggle('shut', ids.includes(e.dataset.e)));
   }
   const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function drawCrew() {
@@ -121,7 +153,7 @@
     const open = Object.entries(S.need), many = open.length > 1;
     $('car').innerHTML = g.players.map((p, i) => {
       const x = open.find(([, x]) => x.p === p), done = x && (x[0] in S.log || S.sent[x[0]]);
-      return `<div class="seat ${i === g.conductor ? 'boss' : ''} ${online() && !p.bot && p !== me && !alive(p.pid) ? 'off' : ''}">${i === g.conductor ? B.CAP : ''}${x ? done ? `<span class="mark ok">${CHECK}</span>` : online() || many ? '<span class="mark wait"><i></i></span>' : '' : ''}<div class="win">${face(p)}</div><b>${who(p)}</b><div class="st"><span aria-label="Somuni: ${p.somun}">${B.SOMUN}${p.somun}</span><span aria-label="Zviždaljke: ${p.whistles}">${B.WHISTLE}${p.whistles}</span></div></div>`;
+      return `<div class="seat ${i === g.conductor ? 'boss' : ''} ${online() && !p.bot && p !== me && !alive(p.pid) ? 'off' : ''}">${i === g.conductor ? B.CAP : ''}${x ? done ? `<span class="mark ok">${CHECK}</span>` : online() || many ? '<span class="mark wait"><i></i></span>' : '' : ''}<div class="win">${face(p)}</div><b>${who(p)}</b><div class="st"><span aria-label="Somuni: ${p.somun}">${B.SOMUN}${p.somun}</span><span aria-label="Bodovi: ${C.score(g, p).total}">${B.STAR('#f6c64f')}${C.score(g, p).total}</span></div></div>`;
     }).join('');
   }
   function drawMine(card = null) {
@@ -157,7 +189,7 @@
       const on = new Set(); let v;
       play('turn');
       do {
-        panel(`<h2>Odaberi tri tajne želje</h2><p>To su mjesta koja želiš posjetiti. Što su dalje od Sarajeva, više vrijede. Polazak: ${g.pos}.</p><div class="row">${p.dealt.map(t => `<button class="wish" data-v="${t}" aria-pressed="${on.has(t)}">${B.STAR(on.has(t) ? '#d5392d' : '#c4d3d5')}${t} +${C.wishValue(g, t)}</button>`).join('')}</div><button class="go" data-v="ok" ${on.size === 3 ? '' : 'disabled'}>Ovo su moje želje</button>`);
+        panel(`<h2>Odaberi tri tajne želje</h2>${tip('cilj')}<p>Polazak: <b>${g.pos}</b>. Uz svaki grad pišu bodovi i koliko je daleko.</p><div class="row">${p.dealt.map(t => `<button class="wish" data-v="${t}" aria-pressed="${on.has(t)}">${B.STAR(on.has(t) ? '#d5392d' : '#c4d3d5')}<span>${t} +${C.wishValue(g, t)}<small>${stops(map.dist[g.start][t])}</small></span></button>`).join('')}</div><button class="go" data-v="ok" ${on.size === 3 ? '' : 'disabled'}>Ovo su moje želje</button>`);
         v = await choice(); if (v !== 'ok') on.has(v) ? on.delete(v) : on.size < 3 && on.add(v);
       } while (v !== 'ok');
       return [...on];
@@ -168,71 +200,99 @@
     g.players.forEach((p, i) => { const w = got[i].filter(t => p.dealt.includes(t)); C.keepWishes(p, w.length >= 3 ? w : p.dealt.slice(0, 3)); p.chosen = true; });
   }
   async function askVote() {
-    let card = null, som = 0; const ex = C.exits(g); play('turn');
+    let c = null, v = null, som = 0; const ex = C.exits(g), here = g.pos; play('turn');
+    const open = me.wishes.filter(t => !me.seen.includes(t));
+    const hint = t => { const w = open.filter(x => g.dist[t][x] < g.dist[here][x]), home = g.dist[t][HOME]; return `${open.includes(t) ? `<em>${B.STAR('#d5392d')}tvoja želja</em>` : w.length ? `<em>${B.STAR('#f0b32c')}bliže: ${w.join(', ')}</em>` : ''}<small>${home ? `do Sarajeva: ${stops(home)}` : 'cilj puta'}</small>`; };
     for (;;) {
-      const c = card === null ? null : me.hand[card], can = c && c.c in ex;
-      if (!can) som = 0;
-      panel(`<h2>Kuda dalje?</h2>${g.round < 3 ? '<p>Svi biraju tajno. Pobjeđuje pruga s najviše uglja.</p>' : ''}<div class="cards">${me.hand.map((h, i) => { const t = ex[h.c]; return `<button class="tc ${i === card ? 'sel' : ''} ${t ? '' : 'off'}" data-v="${i}" style="--c:${D.TRACKS[h.c].color}" aria-label="${D.TRACKS[h.c].name}, ugalj ${h.v}${t ? ', za ' + P[t].za : ', ovdje nema te pruge'}"><span class="sc"><svg viewBox="0 0 120 66" aria-hidden="true">${B.SCENE[h.c]}</svg></span><span class="num">${h.v}</span><span class="coal">${B.COAL.repeat(h.v)}</span><span class="to">${t ? 'za ' + P[t].za : 'nema pruge'}</span></button>`; }).join('')}</div>${me.somun && can ? `<div class="step"><button class="alt" data-v="less" aria-label="Manje" ${som ? '' : 'disabled'}>−</button>${B.SOMUN}<span>Somun za ložača: <b>+${som}</b></span><button class="alt" data-v="more" aria-label="Više" ${som < me.somun ? '' : 'disabled'}>+</button></div>` : c && !can ? '<p>Ova karta se ovdje ne broji, ali dobijaš somun.</p>' : ''}<button class="go" data-v="ok" ${c ? '' : 'disabled'}>Glasaj</button>`);
-      const v = await choice();
-      if (v === 'ok') return { card, somun: som };
-      if (v === 'more') som++; else if (v === 'less') som--; else { card = +v; som = 0; }
+      const all = v === null ? 0 : v + som;
+      panel(`<h2>Kuda dalje?</h2>${tip('glas')}<div class="dirs">${Object.entries(ex).map(([k, t]) => `<button class="dir ${+k === c ? 'sel' : ''}" data-v="c${k}" aria-pressed="${+k === c}" style="--c:${D.TRACKS[k].color}"><span class="badge">${B.trackIcon(+k)}</span><span><b>${t}</b>${hint(t)}</span></button>`).join('')}</div>
+        <h3>Koliko uglja ulažeš?</h3><div class="coals">${g.rules.coal.map(n => { const has = me.coal.includes(n); return `<button data-v="v${n}" class="${n === v ? 'sel' : ''}" aria-pressed="${n === v}" ${has ? '' : 'disabled'} aria-label="Ugalj ${n}${has ? '' : ', potrošen'}"><b>${n}</b><span class="coal">${B.COAL.repeat(n)}</span></button>`; }).join('')}</div>
+        ${me.somun ? `${tip('somun')}<div class="step"><button class="alt" data-v="less" aria-label="Manje" ${som ? '' : 'disabled'}>−</button>${B.SOMUN}<span>Dodaj somun: <b>+${som}</b></span><button class="alt" data-v="more" aria-label="Više" ${som < me.somun ? '' : 'disabled'}>+</button></div>` : ''}
+        <button class="go" data-v="ok" ${c !== null && v !== null ? '' : 'disabled'}>${c === null ? 'Odaberi smjer' : v === null ? 'Odaberi ugalj' : `Glasaj za ${P[ex[c]].za}, ${all} uglja`}</button>`);
+      const x = await choice();
+      if (x === 'ok') return { c, v, somun: som };
+      if (x === 'more') som++; else if (x === 'less') som--; else if (x[0] === 'c') c = +x.slice(1); else v = +x.slice(1);
     }
   }
-  const showVotes = (res, win) => { const ex = C.exits(g); return `<div class="res">${Object.keys(ex).map(Number).sort((a, b) => res.sum[b] - res.sum[a]).map(c => `<div class="${c === win ? 'win' : ''}"><span class="badge" style="--c:${D.TRACKS[c].color}">${B.trackIcon(c)}</span><strong>${res.sum[c]}</strong><span>za ${P[ex[c]].za}</span><span class="who">${res.played.filter(v => v.card.c === c).map(v => `<span>${face(g.players[v.player])}<em>${v.card.v + v.somun}</em></span>`).join('')}${res.ghost && res.ghost.c === c ? `<span><svg viewBox="-80 -66 130 84">${B.TRAIN}</svg><em>${res.ghost.v}</em></span>` : ''}</span></div>`).join('')}</div>`; };
+  const showVotes = (res, win) => { const ex = C.exits(g); return `<div class="res">${Object.keys(ex).map(Number).sort((a, b) => res.sum[b] - res.sum[a]).map(c => `<div class="${c === win ? 'win' : ''}"><span class="badge" style="--c:${D.TRACKS[c].color}">${B.trackIcon(c)}</span><strong>${res.sum[c]}</strong><span>za ${P[ex[c]].za}</span><span class="who">${res.played.filter(v => v.c === c).map(v => `<span>${face(g.players[v.player])}<em>${v.v + v.somun}</em></span>`).join('')}</span></div>`).join('')}</div>`; };
+  const names = l => l.map(who).join(', ');
 
-  async function weather(n) {
-    const out = C.drawWeather(g, n), snow = out.filter(x => x === 'snow').length;
-    play(snow ? 'snow' : 'sun'); drawBar(snow);
-    const left = g.rules.storm - g.snow;
-    toast(!snow ? 'Sunce. Pruga je čista.' : left ? `Snijeg! Još ${left} do zatvaranja pruge.` : 'Sedmi snijeg!');
-    panel(`<h2>${snow ? 'Pada snijeg' : 'Sunčano je'}</h2><div class="disc">${out.map(x => x === 'snow' ? B.SNOWDISC : B.SUN).join('')}</div>`);
-    await wait(1600);
+  async function weather() {
+    const w = C.drawWeather(g); await wait(300);
+    if (w.kind === 'sun') {
+      play('sun'); drawCrew(); if (!catching()) { $('car').classList.add('gift'); setTimeout(() => $('car').classList.remove('gift'), 1800); }
+      now(w.got.length === g.players.length ? 'Sunčano je. Svako dobija somun.' : w.got.length ? `Sunčano je. Somun dobijaju: ${names(w.got.map(i => g.players[i]))}. Ostali već imaju tri.` : 'Sunčano je, ali svi već imaju tri somuna.', 1);
+      panel(`<h2>Sunčano je</h2><div class="disc">${B.SUN}<span class="plus">+1 ${B.SOMUN}</span></div>${tip('sunce')}`);
+    } else {
+      play('snow'); drawBar(); const name = w.road && roadName(w.road);
+      if (w.road && !catching()) { const e = document.querySelector(`[data-e="${roadId(w.road)}"]`); e.classList.add('fresh'); setTimeout(() => e.classList.remove('fresh'), 4000); }
+      now(name ? `Pada snijeg i zatvara prugu ${name}.` : 'Pada snijeg, ali nijedna nova pruga se ne zatvara.', 1);
+      panel(`<h2>Pada snijeg</h2><div class="disc">${B.SNOWDISC}</div><p>${name ? `Zatvorena je pruga <b>${name}</b>. Na mapi je označena bijelo.` : 'Sve ostale pruge ostaju otvorene.'}</p>${tip('snijeg')}`);
+    }
+    await next('Dalje', S.tips.sunce === g.round || S.tips.snijeg === g.round ? 7000 : 3000);
   }
 
   const shelf = t => g.shelf[t];                         // postcards still lying in a town, with names
   async function tunnel() {
-    if (!C.tunnelHere(g) || g.snow === 0) return;
-    const boss = g.players[g.conductor], cards = shelf(g.pos), wordsOf = i => D.WORDS[cards[i][2]];
-    setWait(`<h2>Tunel</h2><div class="say">${face(boss)}<span>${who(boss)} smišlja jednu riječ za jednu od ovih razglednica</span></div><div class="pcs">${cards.map(c => pcard(c, null)).join('')}</div>`);
+    if (!C.tunnelHere(g)) return;
+    const boss = g.players[g.conductor], cards = shelf(g.pos), wordsOf = i => D.WORDS[cards[i][2]], show = `<div class="pcs">${cards.map(c => pcard(c, null)).join('')}</div>`;
+    now(`Tunel! ${who(boss)} ${boss === me ? 'smišljaš' : 'smišlja'} trag za jednu razglednicu.`, 2);
+    setWait(`<h2>Tunel</h2>${tip('tunel')}<div class="say">${face(boss)}<span>${boss === me ? 'Ti smišljaš' : who(boss) + ' smišlja'} trag za jednu od ovih razglednica</span></div>${show}`);
     const clue = await ask(boss, async () => {
       play('turn');
-      panel(`<h2>Tunel: ti smišljaš</h2><p>Potajno odaberi jednu razglednicu. Zatim reci jednu riječ, a ostali pogađaju.</p><div class="pcs">${cards.map((c, i) => pcard(c, i)).join('')}</div>`);
+      panel(`<h2>Tunel: odaberi tajnu razglednicu</h2>${tip('tunel')}<p>Ostali neće vidjeti koju biraš.</p><div class="pcs">${cards.map((c, i) => pcard(c, i)).join('')}</div>`);
       const s = +await choice();
-      panel(`<h2>Koju riječ ćeš reći?</h2><div class="pcs thin">${pcard(cards[s], null, 'sel')}</div><div class="words">${wordsOf(s).map(w => `<button data-v="w:${w}">${w}</button>`).join('')}</div><div class="own"><input id="ownWord" maxlength="16" autocomplete="off" placeholder="ili upiši svoju riječ" aria-label="Tvoja riječ"><button class="alt" data-v="own">Reci</button></div>`);
+      panel(`<h2>Napiši trag</h2><p>Riječ ili dvije koje podsjećaju na ovu razglednicu. Neka ne bude ni prelako ni preteško: bodove nosi kad pogode neki, ali ne svi.</p><div class="pcs thin">${pcard(cards[s], null, 'sel')}</div><div class="own"><input id="ownWord" maxlength="24" autocomplete="off" placeholder="Tvoj trag" aria-label="Tvoj trag"><button class="go" data-v="own">Reci</button></div><button class="alt" data-idea="${esc(wordsOf(s).join('|'))}">Daj mi ideju</button>`);
       return { s, w: (await choice()).slice(2) };
     }, () => { const s = Math.floor(g.r() * cards.length); return { s, w: C.pick(g.r, wordsOf(s)) }; });
-    const secret = clue.s in cards ? clue.s : 0, word = String(clue.w).slice(0, 16), say = `<div class="say">${face(boss)}<span>${who(boss)}: <br><b>${esc(word)}</b></span></div>`;
-    setWait(`<h2>Tunel</h2>${say}<div class="pcs">${cards.map(c => pcard(c, null)).join('')}</div>`);
+    const secret = clue && clue.s in cards ? clue.s : 0, word = String(clue && clue.w).slice(0, 24), hear = `<div class="say">${face(boss)}<span>${who(boss)}: <br><b>${esc(word)}</b></span></div>`;
+    now(`Trag u tunelu je „${esc(word)}“. Ostali pogađaju razglednicu.`, 2);
+    setWait(`<h2>Tunel</h2>${tip('tunel')}${hear}${show}`);
     if (boss === me && online()) drawWait();
     const others = g.players.filter(p => p !== boss);
     const guess = await Promise.all(others.map(p => ask(p, async () => {
       play('turn');
-      panel(`<h2>Koju razglednicu?</h2>${say}<div class="pcs">${cards.map((c, i) => pcard(c, i)).join('')}</div>`);
+      panel(`<h2>Na koju razglednicu misli?</h2>${tip('tunel')}${hear}<div class="pcs">${cards.map((c, i) => pcard(c, i)).join('')}</div>`);
       return +await choice();
-    }, () => { const fits = cards.map((c, i) => wordsOf(i).includes(word) ? i : -1).filter(i => i >= 0); return fits.length && g.r() < .75 ? C.pick(g.r, fits) : Math.floor(g.r() * cards.length); })));
+    }, () => { const fits = cards.map((c, i) => wordsOf(i).includes(word) ? i : -1).filter(i => i >= 0); return fits.length && g.r() < .7 ? C.pick(g.r, fits) : Math.floor(g.r() * cards.length); })));
     S.wait = null;
-    const right = guess.filter(x => cards[x] && cards[x][2] === cards[secret][2]).length, won = right * 2 >= others.length;
-    if (won) { C.tunnelWon(g); play('wish'); }
-    drawBar();
-    panel(`<h2>${won ? 'Pogodili ste, jedan snijeg se topi' : 'Ovaj put nije uspjelo'}</h2><p>Riječ je bila „${esc(word)}“. Tačno: ${right} od ${others.length}.</p><div class="pcs">${cards.map((c, i) => pcard(c, null, i === secret ? 'sel' : 'off', guess.some(x => x === i) ? `<span class="who">${others.filter((_, j) => guess[j] === i).map(p => `<span>${face(p)}</span>`).join('')}</span>` : '')).join('')}</div>`);
-    await next('Dalje', 6500);
+    const hit = others.filter((_, j) => cards[guess[j]] && cards[guess[j]][2] === cards[secret][2]), res = C.scoreClue(g, boss.id, hit.map(p => p.id));
+    if (res.paid) play('wish');
+    drawCrew();
+    const why = !hit.length ? 'Niko nije pogodio, pa nema bodova.' : res.paid ? `Pogodili: ${names(hit)}. ${who(boss)} i ko je pogodio dobijaju po ${g.rules.clue} boda.` : 'Svi su pogodili. Trag je bio prelagan, pa nema bodova.';
+    now(why, 2);
+    panel(`<h2>${!hit.length ? 'Niko nije pogodio' : res.paid ? 'Odličan trag' : 'Svi su pogodili'}</h2><p>Trag je bio „${esc(word)}“. ${why}${res.open && g.closed.length ? ' Otvara se jedna pruga.' : ''}</p><div class="pcs">${cards.map((c, i) => pcard(c, null, i === secret ? 'sel' : 'off', guess.some(x => x === i) ? `<span class="who">${others.filter((_, j) => guess[j] === i).map(p => `<span>${face(p)}</span>`).join('')}</span>` : '')).join('')}</div>`);
+    await next('Dalje', 7000);
+    if (!res.open || !g.closed.length) return;
+    let k = 0;
+    if (g.closed.length > 1) {
+      setWait(`<h2>${boss === me ? 'Biraš' : who(boss) + ' bira'} koju prugu otvoriti</h2>`);
+      k = +await ask(boss, async () => { play('turn'); panel(`<h2>Koju prugu otvaraš?</h2><div class="bot col">${g.closed.map((e, i) => `<button class="alt" data-v="${i}">${roadName(e)}</button>`).join('')}</div>`); return +await choice(); }, () => Math.floor(g.r() * g.closed.length));
+      S.wait = null; if (!(k in g.closed)) k = 0;
+    }
+    const road = g.closed[k]; C.openRoad(g, road); play('sun'); drawBar();
+    now(`Pruga ${roadName(road)} je ponovo otvorena.`, 2); panel(`<h2>Pruga je očišćena</h2><p><b>${roadName(road)}</b> je ponovo otvorena.</p>`); await wait(2200);
   }
 
   async function arrive() {
-    toast(`Stigli smo ${P[g.pos].u}`);
     await tunnel();
-    const got = C.grantWishes(g);
-    if (me && got.includes(me.id)) { play('wish'); drawMine(); const v = C.wishValue(g, g.pos); panel(`<h2>Želja ti je ispunjena</h2><p>${g.pos} ti donosi ${v} ${plural(v, 'bod', 'boda', 'bodova')} ako stignete kući na vrijeme.</p>`); await next('Dalje', 3500); }
+    const got = C.grantWishes(g); drawCrew();
+    if (got.length) {
+      const v = C.wishValue(g, g.pos), l = got.map(i => g.players[i]), pts = `${v} ${plural(v, 'bod', 'boda', 'bodova')}`, mineToo = me && got.includes(me.id);
+      now(`${g.pos} je bio tajna želja: ${names(l)}. To nosi ${pts}.`, 2); play('wish'); drawMine();
+      panel(`<h2>${mineToo ? 'Želja ti je ispunjena' : 'Ispunjena je želja'}</h2><div class="say">${l.map(face).join('')}<span>${names(l)}<br><b>+${pts}</b></span></div>`); await next('Dalje', 3500);
+    }
     const here = g.pos, placing = [], title = P[here].u[0].toUpperCase() + P[here].u.slice(1);
     for (const i of C.pickOrder(g)) {
       const p = g.players[i];
       if (!C.canTake(g, p)) {
-        const s = C.noCard(g, p); drawCrew();
+        const s = C.giveSomun(g, p); drawCrew();
         if (p === me && !catching()) { panel(`<h2>${me.album.includes(null) ? 'Ovdje više nema razglednica' : 'Album ti je pun'}</h2><p>${s ? 'Umjesto razglednice dobijaš somun.' : 'Već imaš tri somuna.'}</p>`); await next('Dalje', 3000); }
         continue;
       }
-      const cards = shelf(here), hint = g.round > 2 ? '' : '<p>Dvije iste vrste jedna do druge nose bod. Svih pet vrsta u albumu nosi četiri boda.</p>';
+      const cards = shelf(here), hint = p === me ? tip('album') : '';
       let bot = null; const plan = () => { const t = C.botTake(g, p); return bot = { idx: cards.findIndex(c => c[0] === t.type), slot: t.slot }; };
+      now(`${title}: ${p === me ? 'ti biraš' : who(p) + ' bira'} razglednicu.`, 2, false);
       setWait(`<h2>${title}</h2><div class="say">${face(p)}<span>${who(p)} bira razglednicu</span></div><div class="pcs">${cards.map(c => pcard(c, null)).join('')}</div>`);
       let idx = await ask(p, async () => {
         play('turn'); panel(`<h2>Odaberi razglednicu</h2>${hint}<div class="pcs">${cards.map((c, k) => pcard(c, k)).join('')}</div>`);
@@ -241,7 +301,7 @@
       S.wait = null;
       if (!(idx in cards)) idx = 0;
       const card = cards.splice(idx, 1)[0]; g.cards[here].splice(g.cards[here].indexOf(card[0]), 1);
-      const lay = slot => { const s = p.album[slot] === null ? slot : p.album.indexOf(null); p.album[s] = { type: card[0], town: here, card }; if (p === me) drawMine(); };
+      const lay = slot => { const s = p.album[slot] === null ? slot : p.album.indexOf(null); p.album[s] = { type: card[0], town: here, card }; if (p === me) drawMine(); drawCrew(); };
       const slotAsk = ask(p, async () => {
         panel(`<h2>Sada odaberi mjesto u albumu</h2>${hint}<div class="pcs thin">${pcard(card, null, 'sel')}</div>`);
         drawMine(card[0]); if (innerWidth < 900 && !FAST) $('album').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' });
@@ -255,61 +315,74 @@
     }
     setWait('<h2>Slažemo albume</h2>'); await Promise.all(placing); S.wait = null;
   }
-  const go = async to => { const from = g.pos; lightExits(false); await ride(from, to); C.moveTo(g, to); };
+  const go = async to => { const from = g.pos; if (!FAST && !catching()) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); lightExits(false); await ride(from, to); C.moveTo(g, to); };
 
-  async function whistle() {
-    const order = C.whistleOrder(g).map(i => g.players[i]).filter(p => p.whistles);
-    if (!order.length) return;
-    setWait('<h2>Hoće li neko zviždati?</h2>');
-    const says = await Promise.all(order.map(p => ask(p, async () => {
-      play('turn'); lightExits(true);
-      panel(`<h2>Voziš još jednu stanicu?</h2><p>Potrošit ćeš jednu zviždaljku, a iz vreće izlaze dva diska.</p><div class="bot">${Object.entries(C.exits(g)).map(([c, t]) => `<button class="alt" data-v="${t}" style="background:${D.TRACKS[c].color}">Za ${P[t].za}</button>`).join('')}</div><button class="go" data-v="no">Ne, stajemo ovdje</button>`);
-      const v = await choice(); lightExits(false); return v;
-    }, () => C.botPush(g, p) || 'no')));
-    S.wait = null; lightExits(false);
-    const k = says.findIndex(t => Object.values(C.exits(g)).includes(t)); if (k < 0) return;
-    const p = order[k], to = says[k];
-    p.whistles--; drawCrew(); play('whistle'); toast(`${p === me ? 'Ti' : p.name}: idemo dalje, za ${P[to].za}!`);
-    panel(`<h2>Zviždaljka!</h2><div class="say">${face(p)}<span>${p === me ? 'Vodiš' : esc(p.name) + ' vodi'} voz još jednu stanicu,<br><b>za ${P[to].za}</b></span></div>`);
-    await wait(1500); await go(to); await weather(2);
-    if (!C.lastChance(g)) await arrive();
+  /* ---------- points ---------- */
+  const PARTS = [['Razglednice', 'cards'], ['Parovi', 'pairs'], ['Svih pet vrsta', 'set'], ['Želje', 'wishes'], ['Tunel', 'clue']];
+  const allScores = () => g.players.map(p => C.score(g, p));
+  function scoreTable() {
+    const s = allScores(), top = Math.max(...s.map(x => x.total));
+    return `<div class="tbl"><table class="score"><thead><tr><th></th>${g.players.map(p => `<th>${face(p)}${who(p)}</th>`).join('')}</tr></thead><tbody>${PARTS.map(([n, k]) => `<tr><td>${n}</td>${s.map(x => `<td>${x[k]}</td>`).join('')}</tr>`).join('')}<tr><td>Ukupno</td>${s.map(x => `<td class="${x.total === top ? 'top' : ''}">${x.total}</td>`).join('')}</tr></tbody></table></div>`;
+  }
+  function drawPoints() {
+    if (!g) return;
+    $('pointsIn').innerHTML = `${scoreTable()}<h3>Šta se desilo</h3><ol class="story">${story.map(x => `<li><i>${x.r || ''}</i><span>${x.text}</span></li>`).join('')}</ol>`;
+  }
+  async function standings(before) {
+    const s = allScores(), top = Math.max(1, ...s.map(x => x.total)), order = g.players.map((_, i) => i).sort((a, b) => s[b].total - s[a].total || a - b), best = order.filter(i => s[i].total === s[order[0]].total);
+    now(best.length === g.players.length ? `Poslije ${g.round}. kruga svi su izjednačeni.` : best.length > 1 ? `Poslije ${g.round}. kruga izjednačeni su na vrhu: ${names(best.map(i => g.players[i]))}.` : `Poslije ${g.round}. kruga najviše bodova: ${who(g.players[best[0]])}, ${s[best[0]].total}.`, 3);
+    const got = i => PARTS.map(([n, k]) => [n.toLowerCase(), s[i][k] - before[i][k]]).filter(x => x[1] > 0).map(([n, d]) => `${n} +${d}`).join(', ');
+    panel(`<h2>Poredak poslije ${g.round}. kruga</h2>${tip('bodovi')}<ol class="rank">${order.map(i => { const p = g.players[i], d = s[i].total - before[i].total; return `<li class="${p === me ? 'me' : ''}">${face(p)}<div><b>${who(p)}</b><span class="track"><i style="width:${100 * s[i].total / top}%"></i></span><small>${got(i) || 'ovaj krug bez novih bodova'}</small></div><strong>${s[i].total}</strong><em>${d ? '+' + d : ''}</em></li>`; }).join('')}</ol>${g.over ? '' : `<p>${g.round + 1 >= g.rules.minRound ? 'Od sada put završava čim stignete u Sarajevo.' : `Od ${g.rules.minRound}. kruga put završava u Sarajevu.`} Ostalo krugova: ${g.rules.last - g.round}.</p>`}`);
+    await next(g.over ? 'Kraj puta' : 'Sljedeći krug', 7000);
   }
 
   async function playGame() {
+    now(`Polazak: ${g.pos}. Svi biraju tajne želje.`);
     await chooseWishes(); drawAll();
     while (!g.over) {
+      const before = allScores();
       C.startRound(g); drawAll(); lightExits(true);
-      const boss = g.players[g.conductor];
-      toast(boss === me ? 'Ti si mašinovođa' : `${boss.name} je mašinovođa`);
-      setWait('<h2>Glasovi stižu</h2>');
-      const votes = await Promise.all(g.players.map(p => ask(p, askVote, () => C.botVote(g, p))));
-      votes.forEach((v, i) => { if (!(v.card in g.players[i].hand)) v.card = 0; });
-      const res = C.countVotes(g, votes.map(v => ({ card: v.card, somun: v.somun })));
-      let win = res.best[0];
-      if (res.best.length > 1) {
-        setWait(`<h2>Izjednačeno, odlučuje ${who(boss)}</h2>${showVotes(res, -1)}`);
-        win = +await ask(boss, async () => { panel(`<h2>Izjednačeno, ti odlučuješ</h2>${showVotes(res, -1)}<div class="bot">${res.best.map(c => `<button class="go" data-v="${c}">Za ${P[C.exits(g)[c]].za}</button>`).join('')}</div>`); return +await choice(); }, () => C.botTie(g, boss, res.best));
-        if (!res.best.includes(win)) win = res.best[0];
+      const boss = g.players[g.conductor], ex = C.exits(g), ways = Object.keys(ex).map(Number);
+      let win = ways[0], res = null;
+      if (ways.length > 1) {
+        now(`${boss === me ? 'Ti si mašinovođa' : who(boss) + ' je mašinovođa'}. Svi tajno glasaju kuda dalje.`, 0, false);
+        setWait('<h2>Glasovi stižu</h2>');
+        const votes = await Promise.all(g.players.map(p => ask(p, askVote, () => C.botVote(g, p))));
+        res = C.countVotes(g, votes); win = res.best[0];
+        if (res.best.length > 1) {
+          setWait(`<h2>Izjednačeno, ${boss === me ? 'odlučuješ ti' : 'odlučuje ' + who(boss)}</h2>${showVotes(res, -1)}`);
+          win = +await ask(boss, async () => { panel(`<h2>Izjednačeno, ti odlučuješ</h2>${showVotes(res, -1)}<div class="bot">${res.best.map(c => `<button class="go" data-v="${c}">Za ${P[C.exits(g)[c]].za}</button>`).join('')}</div>`); return +await choice(); }, () => C.botTie(g, boss, res.best));
+          if (!res.best.includes(win)) win = res.best[0];
+        }
+        S.wait = null;
       }
-      S.wait = null;
-      const to = C.exits(g)[win], html = showVotes(res, win); C.settleVote(g, res, win); drawCrew();
-      const mv = me && res.played[me.id];
-      panel(`<h2>Idemo za ${P[to].za}</h2>${res.best.length > 1 && boss !== me ? `<p>Bilo je izjednačeno, pa odlučuje ${esc(boss.name)}.</p>` : ''}${html}${mv && mv.consoled ? '<p>Tvoj smjer nije prošao. Dobijaš somun.</p>' : ''}`);
-      await next('Kreni', 6000); play('whistle');
-      await go(to); await weather(1);
-      if (!C.lastChance(g)) { await arrive(); if (!C.checkEnd(g)) await whistle(); }
-      C.checkEnd(g);
+      const to = ex[win], za = P[to].za;
+      if (res) {
+        const html = showVotes(res, win), rest = ways.filter(c => c !== win).map(c => res.sum[c]), other = Math.max(...rest), tie = res.best.length > 1;
+        C.settleVote(g, res, win); drawCrew();
+        const cons = res.played.filter(v => v.consoled).map(v => g.players[v.player]);
+        const why = tie ? `Bilo je izjednačeno, pa ${boss === me ? 'odlučuješ ti kao mašinovođa' : `odlučuje mašinovođa ${who(boss)}`}.` : other ? `Za taj smjer je uloženo ${res.sum[win]} uglja, a za sljedeći ${other}.` : 'Svi su glasali za taj smjer.';
+        now(`Idemo za ${za}. ${why}${cons.length ? ` Somun ${cons.length > 1 ? 'dobijaju' : 'dobija'}: ${names(cons)}.` : ''}`, 0);
+        panel(`<h2>Idemo za ${za}</h2><p>${why}</p>${html}${cons.length ? `<p>Smjer nije prošao, pa somun ${cons.length > 1 ? 'dobijaju' : 'dobija'}: <b>${names(cons)}</b>.</p>` : ''}`);
+      } else {
+        now(`Otvorena je samo jedna pruga, pa bez glasanja idemo za ${za}.`, 0);
+        panel(`<h2>Idemo za ${za}</h2><p>Sve ostale pruge odavde je zatvorio snijeg, pa nema glasanja.</p>`);
+      }
+      await next('Kreni', 7000); play('whistle');
+      await go(to); await weather(); await arrive();
+      C.checkEnd(g); drawAll(); await standings(before);
     }
     finish();
   }
 
   function finish() {
-    S.wait = null; S.need = {}; drawAll(); toast(''); lightExits(false);
-    const s = g.players.map(p => C.score(g, p)), top = Math.max(...s.map(x => x.total)), won = g.players.filter((p, i) => s[i].total === top);
+    S.wait = null; S.need = {}; drawAll(); lightExits(false); if (me && !catching()) store.set('zna', 1);
+    const s = allScores(), top = Math.max(...s.map(x => x.total)), won = g.players.filter((p, i) => s[i].total === top);
     if (g.home) play('whistle');
-    const row = (n, f) => `<tr><td>${n}</td>${s.map((x, i) => `<td class="${n === 'Ukupno' && x.total === top ? 'top' : ''}">${f(x, g.players[i])}</td>`).join('')}</tr>`;
-    panel(`<h2>${g.home ? 'Stigli ste kući prije snijega' : 'Snijeg je zatvorio prugu'}</h2><p>${won.length > 1 ? 'Izjednačeno: ' + won.map(who).join(' i ') : won[0] === me ? 'Pobjeda je tvoja' : 'Najviše bodova: ' + who(won[0])}.${g.home ? '' : ' Želje zato vrijede upola.'}</p>
-      <div class="tbl"><table class="score"><thead><tr><th></th>${g.players.map(p => `<th>${face(p)}${who(p)}</th>`).join('')}</tr></thead><tbody>${row('Razglednice', x => x.cards)}${row('Parovi', x => x.pairs)}${row('Svih pet vrsta', x => x.set)}${row('Želje', (x, p) => `${x.wishes}<br><span class="small">${p.seen.length}/${p.wishes.length}</span>`)}${row('Ukupno', x => x.total)}</tbody></table></div>
+    const end = won.length > 1 ? 'Izjednačeno: ' + names(won) : won[0] === me ? 'Pobjeda je tvoja' : 'Pobjednik ove vožnje: ' + who(won[0]);
+    now(`${g.home ? 'Stigli ste kući u Sarajevo.' : 'Kraj 12. kruga, a voz nije u Sarajevu.'} ${end}.`);
+    panel(`<h2>${g.home ? 'Stigli ste kući' : 'Noć vas je zatekla na putu'}</h2><p>${end}.${g.home ? '' : ' Voz nije stigao u Sarajevo, pa želje vrijede upola.'}</p>${scoreTable()}
+      <h3>Tajne želje</h3><div class="secrets">${g.players.map(p => `<div>${face(p)}<span><b>${who(p)}</b>: ${p.wishes.map(t => p.seen.includes(t) ? `<u>${t}</u>` : `<s>${t}</s>`).join(', ')}</span></div>`).join('')}</div>
       <div class="bot"><button class="go" id="again">Igraj ponovo</button><button class="alt" id="toStart">${online() ? 'Nazad u sobu' : 'Početak'}</button></div>`);
     $('again').onclick = () => online() ? depart() : begin(S.start.players, Math.floor(Math.random() * 2 ** 31));
     $('toStart').onclick = () => { run++; dropChoice(); online() ? showLobby() : showHome(); };
@@ -319,14 +392,14 @@
   /* ---------- starting ---------- */
   function begin(players, seed, k = S.k + 1, log = {}) {
     run++; dropChoice();
-    Object.assign(S, { k, start: { seed, players }, log, n: 0, need: {}, waiters: {}, wait: null, sent: {}, auto: {}, replayTo: Math.max(-1, ...Object.keys(log).map(Number)) + 1 });
+    Object.assign(S, { k, start: { seed, players }, log, n: 0, need: {}, waiters: {}, wait: null, sent: {}, auto: {}, tips: {}, replayTo: Math.max(-1, ...Object.keys(log).map(Number)) + 1 });
     window.CIRO_DONE = null;
     g = C.newGame(map, players.map(p => ({ name: cleanName(p.name) || 'Putnik', av: A.clean(p.av), junior: !!p.jr, bot: !!p.bot, pid: p.id, skill: p.bot ? (players.some(x => x.jr) ? .6 : .9) : 1 })), seed);
     g.shelf = Object.fromEntries(Object.entries(D.CARDS).map(([t, l]) => [t, l.map(c => c.slice())]));
     me = g.players.find(p => p.pid === mine.id) || null;
     $('start').hidden = true; $('game').hidden = false; $('net').hidden = !online(); facing = P[g.pos].x > 520 ? -1 : 1;
-    putTrain(P[g.pos].x, P[g.pos].y); lightExits(false); panel(''); drawAll(); scrollTo(0, 0);
-    toast(me ? `Polazak: ${g.pos}` : 'Gledaš ovu vožnju'); keepAwake(); window.CIRO_G = g; window.CIRO_S = S;
+    story = []; $('steps').innerHTML = ''; putTrain(P[g.pos].x, P[g.pos].y); lightExits(false); panel(''); drawAll(); scrollTo(0, 0);
+    keepAwake(); window.CIRO_G = g; window.CIRO_S = S;
     const id = run;
     playGame().catch(e => { if (id !== run) return; console.error(e); window.CIRO_ERR = String(e.stack || e); panel('<h2>Igra je stala zbog greške</h2><p>Osvježi stranicu. Ako ste u sobi, vraćaš se u istu vožnju.</p>'); });
   }
@@ -438,6 +511,9 @@
   };
   addEventListener('hashchange', () => { if (!online()) invite(); });
   $('rulesBtn').onclick = $('help').onclick = () => { $('rules').showModal(); $('rules').scrollTop = 0; };
+  $('cup').onclick = () => { drawPoints(); $('points').showModal(); $('points').scrollTop = 0; };
+  $('closePoints').onclick = () => $('points').close();
+  $('teach').onclick = () => { store.set('zna', 0); S.tips = {}; $('teach').textContent = 'Objašnjenja su uključena'; };
   $('closeRules').onclick = () => $('rules').close();
   $('snd').onclick = () => { sound = !sound; sndIcon(); };
 }

@@ -6,7 +6,8 @@
 <meta name="description" content="Porodična igra: jedan voz, svako potajno želi negdje drugo, a snijeg pada.">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Ćiro: uđi u voz">
-<meta property="og:description" content="Napravi svog putnika i igraj s nama. Stignite u Sarajevo prije snijega.">
+<meta property="og:description" content="Napravi svog putnika i igraj s nama. Stignite u Sarajevo na vrijeme.">
+<meta property="og:image" content="https://tariksulic-rps.github.io/ciro/slika.jpg">
 <meta name="theme-color" content="#0c2f36">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d5392d'/%3E%3Cpath d='M7 21V9h8v4h8a3 3 0 0 1 3 3v5zM19 13V8h5v5' fill='%23fff'/%3E%3Ccircle cx='12' cy='23' r='3.500' fill='%23f6c64f'/%3E%3Ccircle cx='21' cy='23' r='3.500' fill='%23f6c64f'/%3E%3C/svg%3E">
@@ -129,14 +130,41 @@ h1,h2,h3,p{margin:0}
 
 <style>
 #game{display:flex;flex-direction:column;min-height:100%;max-width:1320px;margin:0 auto}
-#left,#right{display:contents}#map{order:1}#crew{order:2}#panel{order:3}#wishBox{order:4}#albBox{order:5}
+#left,#right{display:contents}#map{order:1}#now{order:2}#crew{order:3}#panel{order:4}#wishBox{order:5}#albBox{order:6}
 #bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--deep)}
 #round{font-weight:700;white-space:nowrap}#net{width:11px;height:11px;border-radius:50%;background:#36b36a;flex:none}#net.bad{background:var(--lamp);animation:blink .7s infinite alternate}
-#snow{display:flex;gap:3px;margin-left:auto}
-#snow i{width:21px;height:21px;border-radius:50%;background:var(--mid);display:grid;place-items:center;transition:background .3s}
-#snow i svg{width:15px;height:15px;opacity:.35}
-#snow i.on{background:#fff}#snow i.on svg{opacity:1}
-#snow i.new{animation:pop .6s}
+#days{display:flex;gap:3px;margin-left:auto;align-items:center}
+#days i{width:9px;height:16px;border-radius:4px;background:var(--mid);display:grid;place-items:center;color:var(--ink)}
+#days i.past{background:#7fa6aa}#days i.on{background:#fff;height:26px}
+#days i.home{box-shadow:inset 0 -4px 0 var(--red)}
+#days i svg{width:14px;height:14px;color:#fff;margin-top:-34px;margin-left:-3px;display:none}
+#now{background:var(--snow);color:var(--ink);padding:9px 14px 11px;display:grid;gap:6px;min-height:84px;align-content:start}
+#now p{font-weight:700;line-height:1.3}
+#steps{list-style:none;margin:0;padding:0;display:flex;gap:5px}
+#steps li{flex:1;font-size:13px;line-height:1.2;color:#5b777d;border-top:5px solid #c9dadc;padding-top:3px}
+#steps li.past{border-color:#8fb0b4}#steps li.on{border-color:var(--red);color:var(--ink);font-weight:700}
+.drift{opacity:0;transition:opacity .6s}.shut .drift{opacity:1}.edge.shut.dim{opacity:.85}
+.fresh .drift{animation:drift .5s ease-in-out 5 alternate}@keyframes drift{from{opacity:.15}to{opacity:1}}
+.tip{background:var(--lamp);color:var(--ink);border-radius:12px;padding:11px 14px;line-height:1.4}
+.dirs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.dir{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--snow);color:var(--ink);border-radius:13px;padding:0 9px 9px;overflow:hidden}
+.dir .badge{height:32px;margin:0 -9px;background:var(--c);display:grid;place-items:center;flex:none}.dir .badge svg{width:24px;height:24px}
+.dir>span:last-child{display:grid;gap:2px;line-height:1.2}.dir b{font-size:17px;font-weight:900;line-height:1.1}.dir small,.dir em{font-size:14px;font-style:normal}.dir em{font-weight:700}.dir em svg{width:14px;height:14px;display:inline-block;vertical-align:-2px;margin-right:3px}
+.dir.sel{outline:4px solid var(--lamp);outline-offset:1px}
+#panel h3{margin-top:2px}
+.coals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.coals button{background:var(--snow);color:var(--ink);border-radius:13px;min-height:58px;display:grid;justify-items:center;align-content:center;gap:4px}
+.coals b{font-size:26px;font-weight:900;line-height:1}.coals .coal{display:flex;gap:3px}.coals .coal svg{width:17px;height:14px}
+.coals .sel{outline:4px solid var(--lamp);outline-offset:1px}.coals button:disabled{opacity:.28;cursor:default}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank li{display:grid;grid-template-columns:44px minmax(0,1fr) auto 34px;gap:10px;align-items:center;background:var(--deep);border-radius:12px;padding:8px 10px}
+.rank li.me{box-shadow:inset 0 0 0 3px var(--lamp)}.rank svg.face{width:44px;height:44px;display:block}
+.rank div{display:grid;gap:3px}.rank small{font-size:14px;color:var(--soft);line-height:1.25}.rank strong{font-size:27px;font-weight:900}.rank em{font-style:normal;font-weight:700;color:var(--lamp)}
+.rank .track{height:9px;border-radius:5px;background:var(--mid);overflow:hidden}.rank .track i{display:block;height:100%;border-radius:5px;background:var(--lamp);animation:grow .7s ease-out}@keyframes grow{from{width:0}}
+.secrets{display:grid;gap:8px}.secrets div{display:flex;gap:10px;align-items:center}.secrets svg.face{width:36px;height:36px;flex:none}.secrets u{color:var(--lamp);font-weight:700;text-decoration:none}.secrets s{color:var(--soft);text-decoration:none}
+.bot.col{flex-direction:column}
+.gift .st span:first-child{animation:pop .6s 2}
+.disc{align-items:center}.plus{font-size:30px;font-weight:900;display:flex;gap:8px;align-items:center}#panel .plus svg{width:46px;height:46px;animation:none}
 @keyframes pop{40%{transform:scale(1.6)}}
 .ic{width:44px;height:44px;border-radius:12px;background:var(--mid);display:grid;place-items:center;font-weight:900;font-size:20px;flex:none}
 .ic svg{width:22px;height:22px}
@@ -151,8 +179,6 @@ h1,h2,h3,p{margin:0}
 @keyframes puff{from{transform:none;opacity:.9}to{transform:translate(-26px,-24px) scale(2.100);opacity:0}}
 .flake{animation:fall 7s linear infinite}
 @keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(720px)}}
-#toast{position:absolute;left:8px;bottom:8px;background:var(--snow);color:var(--ink);font-weight:700;padding:8px 13px;border-radius:12px;max-width:33%;line-height:1.2;font-size:clamp(14px,2.1vw,17px);box-shadow:0 3px 0 rgba(12,47,54,.35)}
-#toast:empty{display:none}
 #crew .wagon{--h:54px}
 #crew{padding:19px 14px 6px;background:linear-gradient(#0c2f36,#123f47)}
 #panel{padding:10px 14px 20px;display:grid;gap:12px;align-content:start}
@@ -201,7 +227,7 @@ button.pc{cursor:pointer}
 #wishes{display:flex;gap:8px;flex-wrap:wrap}
 .wish{display:flex;gap:7px;align-items:center;background:var(--snow);color:var(--ink);border-radius:9px;padding:6px 11px;font-weight:700;min-height:40px}
 .wish svg{width:20px;height:20px}.wish.ok{background:var(--lamp)}
-button.wish{min-height:58px;font-size:18px;flex:1 1 44%;justify-content:center}button.wish[aria-pressed=true]{background:var(--lamp);box-shadow:0 0 0 3px #fff}
+button.wish small{display:block;font-size:14px;font-weight:500;line-height:1.2}button.wish{min-height:58px;line-height:1.2;text-align:left;font-size:18px;flex:1 1 44%;justify-content:center}button.wish[aria-pressed=true]{background:var(--lamp);box-shadow:0 0 0 3px #fff}
 .say{background:var(--snow);color:var(--ink);border-radius:14px;padding:12px 16px;font-size:18px;display:flex;gap:12px;align-items:center}
 .say svg.face{width:54px;height:54px;flex:none}.say b{font-size:22px;font-weight:900;overflow-wrap:anywhere}
 .words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.words button{background:var(--snow);color:var(--ink);border-radius:12px;min-height:54px;font-weight:700}
@@ -214,19 +240,20 @@ button.wish{min-height:58px;font-size:18px;flex:1 1 44%;justify-content:center}b
 .disc{display:flex;gap:12px;justify-content:center}.disc svg{width:80px;height:80px;animation:flip .6s}
 @keyframes flip{from{transform:rotateY(180deg) scale(.6)}}
 .pc.off{opacity:.5}
-@media(max-width:380px){#snow i{width:18px;height:18px}}
+@media(max-width:520px){#days{display:none}#round{margin-right:auto}}
 @media(min-width:900px){
  #game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);align-items:start}
  #bar{grid-column:1/-1}
  #left{display:block;position:sticky;top:0}#right{display:flex;flex-direction:column}
- #map{border-radius:0 0 18px 0}#wishBox{padding-top:14px}#crew{background:none}#albBox{padding-bottom:26px}
+ #map{border-radius:0}#now{border-radius:0 0 18px 0}#wishBox{padding-top:14px}#crew{background:none}#albBox{padding-bottom:26px}
  .pcs{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 }
 </style>
 <main id="game" hidden>
-  <div id="bar"><i id="net" hidden></i><span id="round"></span><div id="snow" role="img"></div><button class="ic" id="snd" aria-label="Zvuk"></button><button class="ic" id="help" aria-label="Kako se igra">?</button></div>
+  <div id="bar"><i id="net" hidden></i><span id="round"></span><div id="days" role="img"></div><button class="ic" id="cup" aria-label="Bodovi i događaji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0z" fill="#f6c64f"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6" fill="none" stroke="#f6c64f" stroke-width="2"/><path d="M11 14h2v4h4v3H7v-3h4z" fill="#f6c64f"/></svg></button><button class="ic" id="snd" aria-label="Zvuk"></button><button class="ic" id="help" aria-label="Kako se igra">?</button></div>
   <div id="left">
-    <div id="map"><div id="toast" role="status"></div></div>
+    <div id="map"></div>
+    <div id="now"><ol id="steps"></ol><p id="nowText" role="status"></p></div>
     <section id="wishBox"><h3>Tvoje želje</h3><div id="wishes"></div></section>
   </div>
   <div id="right">
@@ -240,31 +267,36 @@ button.wish{min-height:58px;font-size:18px;flex:1 1 44%;justify-content:center}b
 dialog{border:0;border-radius:18px;background:var(--snow);color:var(--ink);max-width:560px;width:calc(100% - 28px);padding:22px;max-height:88vh;overflow:auto}
 dialog::backdrop{background:rgba(6,28,33,.72)}
 dialog h2{font-size:28px;font-weight:900;margin-bottom:10px}
+dialog h3{font-size:19px;margin:14px 0 8px}dialog .alt{color:#fff}dialog .score .top{color:var(--red)}dialog .score th,dialog .score td{border-color:#cfdfe1}dialog ol.story{list-style:none;padding:0}.story li{display:flex;gap:10px}.story i{flex:none;width:28px;height:28px;border-radius:8px;background:#d7e8ea;font-style:normal;font-weight:700;display:grid;place-items:center}
 dialog ol{padding-left:1.3em;margin:0 0 14px}dialog li{margin-bottom:8px}dialog p{margin-bottom:12px}
 </style>
 <dialog id="rules">
   <h2>Kako se igra</h2>
-  <p>Svi se vozite istim vozom. Svako ima svoje tajne želje: gradove koje želi posjetiti.</p>
+  <p>Svi se vozite istim vozom. Svako ima svoje tajne želje: gradove koje želi posjetiti. Igra traje najviše 12 krugova.</p>
   <ol>
-    <li><b>Glasanje.</b> Svi tajno biraju jednu kartu. Boja je pruga, broj je ugalj. Pobjeđuje pruga s najviše uglja. Ko glasa za drugi smjer, dobija somun. Somun za ložača je jedan ugalj više.</li>
-    <li><b>Vrijeme.</b> Iz vreće izlazi sunce ili snijeg. Sedmi snijeg zatvara prugu.</li>
+    <li><b>Glasanje.</b> Svi tajno biraju smjer i ulažu ugalj: 1, 2 ili 3. Pobjeđuje smjer s najviše uglja. Potrošeni ugalj se vraća kad potrošiš sva tri. Ko glasa za drugi smjer, dobija somun, a somun je jedan ugalj više.</li>
+    <li><b>Vrijeme.</b> Kad je sunčano, svako dobija somun. Snijeg zatvara jednu prugu, ali do svakog grada se i dalje može doći.</li>
     <li><b>Dolazak.</b> Želja za taj grad se ispunjava. Svako uzima jednu razglednicu i stavlja je u album.</li>
-    <li><b>Zviždaljka.</b> Ko ima zviždaljku, može povesti voz još jednu stanicu. Tada iz vreće izlaze dva diska. Ako više igrača želi zviždati, vodi onaj s najviše somuna.</li>
   </ol>
-  <p><b>Tuneli</b> su u Konjicu, Višegradu, Jajcu i Tuzli. Mašinovođa kaže jednu riječ, a ostali pogađaju razglednicu. Ako pogodi barem polovina, jedan snijeg se topi.</p>
-  <p><b>Kraj.</b> Od osmog kruga put se završava čim voz stigne u Sarajevo. Ako vas snijeg pretekne, želje vrijede upola.</p>
-  <p><b>Bodovi:</b> 1 za svaku razglednicu, 1 za svaki par iste vrste jedan do drugog, 4 za svih pet vrsta u albumu i bodovi za ispunjene želje.</p>
+  <p><b>Tuneli</b> su u Konjicu, Višegradu, Jajcu i Tuzli. Mašinovođa piše trag za tajnu razglednicu, a ostali pogađaju. Kad pogode neki, ali ne svi, mašinovođa i oni dobijaju po 2 boda. Kad igraju dvoje, dovoljno je pogoditi. Čim neko pogodi, otvara se jedna zatvorena pruga.</p>
+  <p><b>Kraj.</b> Od osmog kruga put završava čim voz stigne u Sarajevo. Ako ne stignete do kraja 12. kruga, želje vrijede upola.</p>
+  <p><b>Bodovi:</b> 1 za svaku razglednicu, 1 za svaki par iste vrste jedan do drugog, 4 za svih pet vrsta u albumu, po 2 za tunel i bodovi za ispunjene želje.</p>
   <p><a href="pravila.html" target="_blank" rel="noopener">Cijela pravila sa slikama</a></p>
-  <button class="go" id="closeRules">Zatvori</button>
+  <div class="bot"><button class="go" id="closeRules">Zatvori</button><button class="alt" id="teach">Ponovo pokaži objašnjenja</button></div>
+</dialog>
+<dialog id="points">
+  <h2>Bodovi</h2>
+  <div id="pointsIn"></div>
+  <button class="go" id="closePoints">Zatvori</button>
 </dialog>
 
-<script src="engine.js?v=3"></script>
-<script src="data.js?v=3"></script>
-<script src="avatar.js?v=3"></script>
-<script src="qrcode.js?v=3"></script>
-<script src="mqtt.min.js?v=3"></script>
-<script src="net.js?v=3"></script>
-<script src="board.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="engine.js?v=4"></script>
+<script src="data.js?v=4"></script>
+<script src="avatar.js?v=4"></script>
+<script src="qrcode.js?v=4"></script>
+<script src="mqtt.min.js?v=4"></script>
+<script src="net.js?v=4"></script>
+<script src="board.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

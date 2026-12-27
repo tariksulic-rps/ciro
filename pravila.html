@@ -62,6 +62,8 @@ section{display:grid;gap:16px}
 .sum{display:grid;gap:6px;font-weight:700;font-size:17px;line-height:1.3}
 .sum div{display:flex;gap:10px;align-items:center}
 .badge{width:32px;height:32px;border-radius:8px;background:var(--c);display:grid;place-items:center;flex:none}.badge svg{width:21px;height:21px}
+.lump{background:#fff;border-radius:9px;box-shadow:0 0 0 1.5px var(--ice),0 2px 0 var(--ice);min-width:30px;padding:5px 4px;display:grid;justify-items:center;gap:3px}.lump b{font-size:20px;font-weight:900;line-height:1}.lump i{display:flex}.lump svg{width:9px;height:8px}.som svg{width:58px;height:58px}
+.sky{display:grid;gap:12px}.sky>div{display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:center}.sky svg{width:54px;height:54px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
 .discs{display:flex;gap:12px;align-items:center}.discs svg{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
 .pcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .pc{background:#fff;border-radius:7px;padding:4px;display:flex;flex-direction:column;box-shadow:0 2px 0 rgba(12,47,54,.2),0 0 0 1.5px var(--ice)}
@@ -100,9 +102,9 @@ main{max-width:none;padding:8mm 0 0;gap:6.5mm}
 h2{font-size:22pt}h3{font-size:14pt}.lead{font-size:15pt}
 section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
 .need span{font-size:11.5pt}
-.line>li{padding-bottom:7mm;gap:2.5mm;break-inside:avoid}
+.line>li{padding-bottom:5.5mm;gap:2mm;break-inside:avoid}
 .board{grid-template-columns:78mm 1fr;align-items:center;gap:8mm;padding:4mm}.discs svg{width:13mm;height:13mm}
-.pcs{max-width:135mm}#karta{grid-template-columns:88mm 1fr;column-gap:8mm}#karta>h2,#karta>p{grid-column:1/-1}#karta .two{grid-template-columns:1fr;align-content:start}
+.pcs{max-width:135mm}#karta{grid-template-columns:88mm 1fr;column-gap:8mm}#karta>h2,#karta>p{grid-column:1/-1}#karta .two{grid-template-columns:1fr;align-content:start}#mapa{align-self:start}.sky{gap:2mm}.sky svg{width:11mm;height:11mm}.sky>div{grid-template-columns:11mm 1fr}
 .ic{width:9mm;height:9mm}.two{gap:5mm 9mm}.two>div{gap:1.5mm}
 .score{grid-template-columns:62mm 1fr;gap:8mm}td{padding:1.6mm 0}td:last-child{font-size:14pt}tr:last-child td{font-size:15pt}
 #kraj{display:none!important}.prt{display:block;font-weight:900;font-size:15pt}
@@ -114,7 +116,7 @@ section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
 <header id="hero"><div><h1>Ćiro</h1><p>Pravila igre</p></div></header>
 <main>
   <section>
-    <p class="lead">Svi putujete istim vozom kroz Bosnu i Hercegovinu, ali svako potajno želi u druge gradove. Glasajte kuda voz ide, skupljajte razglednice i stignite u Sarajevo prije velikog snijega.</p>
+    <p class="lead">Svi putujete istim vozom kroz Bosnu i Hercegovinu, ali svako potajno želi u druge gradove. Glasajte kuda voz ide, skupljajte razglednice i stignite u Sarajevo najkasnije u 12. krugu.</p>
     <p class="dim">Za 2 do 5 putnika, od 6 godina. Jedna igra traje oko pola sata.</p>
     <p class="prt">Igra: tariksulic-rps.github.io/ciro</p>
   </section>
@@ -123,40 +125,44 @@ section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
     <h2>Prije polaska</h2>
     <p>Otvori link sobe, napravi svog putnika i uđi u voz. Kad svi uđu, vožnja kreće. Svako tada dobija:</p>
     <div class="need">
-      <div><div class="pic" id="nWish"></div><div><b>3 tajne želje</b><span>Dobiješ četiri grada i zadržiš tri. Što je grad dalje od Sarajeva, više vrijedi.</span></div></div>
-      <div><div class="pic" id="nCard"></div><div><b>3 karte pruge</b><span>Boja je vrsta pruge, a broj je ugalj. Poslije svakog glasanja vučeš novu.</span></div></div>
-      <div><div class="pic" id="nWhis"></div><div><b>Zviždaljke</b><span>Po 3 kad igraju dvoje, po 2 kad igra troje, po 1 kad vas je više.</span></div></div>
+      <div><div class="pic" id="nWish"></div><div><b>3 tajne želje</b><span>Dobiješ četiri grada i zadržiš tri. Barem jedan je blizu polaska. Što je grad dalje od Sarajeva, više vrijedi.</span></div></div>
+      <div><div class="pic" id="nCard"></div><div><b>Ugalj 1, 2 i 3</b><span>Svi imaju isto. Potrošeni ugalj se vraća tek kad potrošiš sva tri.</span></div></div>
+      <div><div class="pic" id="nWhis"></div><div><b>Somuni</b><span>Na početku nemaš nijedan. Svaki somun je jedan ugalj više. Najviše možeš imati tri.</span></div></div>
     </div>
   </section>
 
   <section id="krug">
     <h2>Jedan krug</h2>
-    <p>U svakom krugu drugi putnik je mašinovođa. Zatim ide ovih pet koraka.</p>
+    <p>U svakom krugu drugi putnik je mašinovođa. Zatim idu ova četiri koraka.</p>
     <ol class="line">
       <li><h3>Glasajte kuda voz ide</h3>
-        <p>Svi tajno biraju po jednu kartu. Sabere se ugalj za svaku boju i pobjeđuje pruga s najviše uglja. Kad je izjednačeno, odlučuje mašinovođa.</p>
+        <p>Svi tajno biraju smjer i koliko uglja ulažu. Pobjeđuje smjer s najviše uglja. Kad je izjednačeno, odlučuje mašinovođa.</p>
         <div class="board"><div class="votes" id="votes"></div><div class="sum" id="sum"></div></div>
-        <p>Ko nije glasao za pobjednički smjer, dobija <b>somun</b>. Kad glasaš, možeš dati svoje somune ložaču: svaki dodaje jedan ugalj. Najviše možeš imati tri.</p></li>
+        <p>Ko je glasao za drugi smjer, dobija <b>somun</b>. Zato ni izgubljeno glasanje nije uzalud.</p></li>
       <li><h3>Pogledajte vrijeme</h3>
-        <p>Voz stiže u novi grad i iz vreće izlazi jedan disk: sunce ili snijeg. <b>Sedmi snijeg zatvara prugu</b> i igra je gotova.</p>
-        <div class="discs" id="discs"></div></li>
-      <li><h3>Ispunite želje</h3>
-        <p>Ako je ovaj grad među tvojim željama, želja je ispunjena.</p></li>
-      <li><h3>Uzmite razglednice</h3>
-        <p>Svako uzima jednu i stavlja je na bilo koje slobodno mjesto u albumu. Prvi bira mašinovođa. Kad nema više razglednica, dobijaš somun. Postoji pet vrsta:</p>
+        <div class="sky"><div><span id="dSun"></span><p><b>Sunce:</b> svako dobija somun.</p></div><div><span id="dSnow"></span><p><b>Snijeg:</b> zatvara jednu prugu. Do svakog grada se i dalje može doći, ali ponekad drugim putem.</p></div></div></li>
+      <li><h3>Stigli ste u novi grad</h3>
+        <p>Ako je to tvoja tajna želja, odmah dobijaš bodove. Zatim svako uzima jednu razglednicu i stavlja je na bilo koje slobodno mjesto u albumu. Prvi bira mašinovođa. Kad razglednica nema, dobijaš somun. Postoji pet vrsta:</p>
         <div class="pcs" id="pcs"></div></li>
-      <li><h3>Hoće li neko zviždati?</h3>
-        <p>Ko ima zviždaljku, može odvesti voz još jednu stanicu i sam bira smjer. Tada iz vreće izlaze <b>dva</b> diska, pa pazite na snijeg. U jednom krugu zviždi samo jedan putnik. Ako vas više želi, vodi onaj s najviše somuna.</p></li>
+      <li><h3>Pogledajte poredak</h3>
+        <p>Poslije svakog kruga vidite bodove. Poredak i sve što se desilo možeš otvoriti kad god želiš, dugmetom s peharom.</p></li>
     </ol>
+  </section>
+
+  <section>
+    <div class="two">
+      <div><h3>Kad igraju dvoje</h3><p>U tunelu je dovoljno da drugi putnik pogodi, pa oboje dobijate po 2 boda. Ako želite više pregovaranja, dodajte putnika kojeg vodi računar.</p></div>
+      <div><h3>Kad igra dijete</h3><p>Na početku uključi „Igra dijete“. Dijete zadrži sve četiri želje i kreće s dva somuna.</p></div>
+    </div>
   </section>
 
   <section id="karta">
     <h2>Mapa</h2>
-    <p>Na mapi je 15 gradova. Iz svakog grada vodi najviše jedna pruga svake boje, pa boja karte kaže kuda ideš.</p>
+    <p>Na mapi je 15 gradova. Bijela pruga sa znakom ✕ je zatvorena zbog snijega.</p>
     <figure id="mapa"></figure>
     <div class="two">
-      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#12343b"/><path d="M5.5 17.5v-5a6.5 6.5 0 0 1 13 0v5z" fill="#f6c64f"/></svg><h3>Tuneli</h3><p>U Konjicu, Višegradu, Jajcu i Tuzli možete otopiti snijeg. Mašinovođa potajno izabere jednu razglednicu i kaže samo jednu riječ. Ostali pogađaju koja je. Ako pogodi barem polovina, jedan snijeg nestaje.</p></div>
-      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" id="icStar"></svg><h3>Dolazak kući</h3><p>Od osmog kruga put se završava čim voz stigne u Sarajevo. Prije toga je Sarajevo stanica kao i svaka druga.</p></div>
+      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#12343b"/><path d="M5.5 17.5v-5a6.5 6.5 0 0 1 13 0v5z" fill="#f6c64f"/></svg><h3>Tuneli</h3><p>U Konjicu, Višegradu, Jajcu i Tuzli mašinovođa potajno bira jednu razglednicu i piše trag, na primjer „hladna voda“. Ostali pogađaju koja je. Ako pogode neki, ali ne svi, mašinovođa i oni dobijaju po 2 boda. Čim neko pogodi, otvara se jedna zatvorena pruga.</p></div>
+      <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" id="icStar"></svg><h3>Dolazak kući</h3><p>Od osmog kruga put završava čim voz stigne u Sarajevo. Prije toga je Sarajevo stanica kao i svaka druga. Dvanaesti krug je posljednji.</p></div>
     </div>
   </section>
 
@@ -169,24 +175,18 @@ section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
         <tr><td>Dvije iste vrste jedna do druge: 1 bod za svaki par</td><td id="sB"></td></tr>
         <tr><td>Svih pet vrsta u albumu: 4 boda</td><td id="sC"></td></tr>
         <tr><td>Ispunjene želje: 2, 3 ili 5 bodova, ovdje 3 i 5</td><td id="sD"></td></tr>
+        <tr><td>Tunel: po 2 boda, ovdje jednom</td><td id="sF"></td></tr>
         <tr><td>Ukupno</td><td id="sE"></td></tr>
       </tbody></table></div>
-    <p>Ako vas snijeg pretekne, svima želje vrijede upola. Zato se isplati pomagati jedni drugima.</p>
-  </section>
-
-  <section>
-    <div class="two">
-      <div><h3>Kad igraju dvoje</h3><p>U svakom glasanju glasa i voz: iz špila se okrene još jedna karta i njen ugalj se sabere s vašim.</p></div>
-      <div><h3>Kad igra dijete</h3><p>Na početku uključi „Igra dijete“. Dijete zadrži sve četiri želje i kreće s dva somuna.</p></div>
-    </div>
+    <p>Ako voz do kraja 12. kruga ne stigne u Sarajevo, svima želje vrijede upola. Zato na kraju morate sarađivati.</p>
   </section>
 
   <section>
     <h2>Za prvu vožnju</h2>
     <ul class="tips">
       <li>Zadrži želje koje su blizu jedna drugoj.</li>
-      <li>Kad tvoj smjer nema šanse, potroši slabu kartu. Svejedno dobijaš somun.</li>
-      <li>Kad padnu četiri snijega, razmišljajte o tunelu i putu kući.</li>
+      <li>Kad ti smjer nije važan, potroši ugalj 1, a trojku čuvaj.</li>
+      <li>U tunelu ne daj prelagan trag. Kad pogode svi, nema bodova.</li>
     </ul>
   </section>
 
@@ -198,7 +198,7 @@ section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
     <p class="dim">Ovo je probna verzija. Tekstovi na razglednicama su još nacrt.</p>
   </section>
 </main>
-<script src="data.js?v=3"></script><script src="avatar.js?v=3"></script><script src="board.js?v=3"></script><script src="mqtt.min.js?v=3"></script><script src="net.js?v=3"></script>
+<script src="data.js?v=4"></script><script src="avatar.js?v=4"></script><script src="board.js?v=4"></script><script src="mqtt.min.js?v=4"></script><script src="net.js?v=4"></script>
 <script>
 (() => {
   const D = CiroData, B = CiroBoard, A = CiroAvatar, $ = i => document.getElementById(i);
@@ -208,20 +208,21 @@ section{gap:3.5mm;break-inside:avoid}#krug,#karta{break-before:page}
   const cards = Object.entries(D.CARDS).flatMap(([t, l]) => l.map(c => ({ t, type: c[0], name: c[1], art: c[2] })));
   const used = new Set(), take = (type, art) => { const c = cards.find(x => x.type === type && !used.has(x.art) && (!art || x.art === art)); used.add(c.art); return c; };
   $('nWish').innerHTML = `<div style="display:grid;gap:5px;justify-items:start">${wish('Neum', 5)}${wish('Jajce', 3)}</div>`;
-  $('nCard').innerHTML = `<div style="width:62px">${tc(2, 2)}</div>`;
-  $('nWhis').innerHTML = `<div style="width:66px">${B.WHISTLE}</div>`;
-  const who = [['Nana', 0, 2], ['Dedo', 0, 1], ['Lejla', 1, 2]];
+  const lump = n => `<span class="lump"><b>${n}</b><i>${B.COAL.repeat(n)}</i></span>`;
+  $('nCard').innerHTML = [1, 2, 3].map(lump).join('');
+  $('nWhis').innerHTML = `<div class="som">${B.SOMUN}</div>`;
+  const who = [['Nana', 0, 3], ['Dedo', 0, 1], ['Lejla', 1, 3]];
   $('votes').innerHTML = who.map(([n, c, v]) => `<div class="vote">${tc(c, v)}<span class="f">${A.avatar(A.BOTS.find(b => b.name === n).av)}</span>${n}</div>`).join('');
   const bad = c => `<span class="badge" style="--c:${D.TRACKS[c].color}">${B.trackIcon(c)}</span>`;
-  $('sum').innerHTML = `<div>${bad(0)}<span>2 + 1 = 3, voz ide rijekom</span></div><div>${bad(1)}<span>2, Lejla dobija somun</span></div>`;
-  $('discs').innerHTML = B.SUN + B.SNOWDISC;
+  $('sum').innerHTML = `<div>${bad(0)}<span>3 + 1 = 4, voz ide rijekom</span></div><div>${bad(1)}<span>3, Lejla dobija somun</span></div>`;
+  $('dSun').innerHTML = B.SUN; $('dSnow').innerHTML = B.SNOWDISC;
   $('pcs').innerHTML = D.TYPES.map((t, i) => { const c = take(i); return `<div class="pc" style="--c:${t.color};--d:${t.dark}"><span class="im">${B.art(c.art)}</span><span class="ty">${t.name}</span></div>`; }).join('');
   $('mapa').innerHTML = B.map; const p = D.TOWNS.Sarajevo;
   $('train').setAttribute('transform', `translate(${p.x + 4} ${p.y + 12}) scale(.8)`); document.querySelectorAll('.puff').forEach(e => e.remove());
   $('icStar').innerHTML = '<path d="M12 1L23 11H20V22H4V11H1z" fill="#d5392d"/><rect x="9.5" y="14" width="5" height="8" fill="#ffe9a8"/>';
   const al = [0, 0, 1, 2, 1, 1, 2, 3, 4]; let pairs = 0; used.clear();
   $('album').innerHTML = al.map((k, i) => { const c = take(k); let l = ''; if (i % 3 < 2 && al[i + 1] === k) { l += '<i class="lk h"></i>'; pairs++; } if (i < 6 && al[i + 3] === k) { l += '<i class="lk v"></i>'; pairs++; } return `<div style="--c:${D.TYPES[k].color}">${B.art(c.art)}${l}</div>`; }).join('');
-  const s = [9, pairs, 4, 8]; ['sA', 'sB', 'sC', 'sD'].forEach((i, k) => { $(i).textContent = s[k]; }); $('sE').textContent = s.reduce((a, b) => a + b);
+  const s = [9, pairs, 4, 8, 2]; ['sA', 'sB', 'sC', 'sD', 'sF'].forEach((i, k) => { $(i).textContent = s[k]; }); $('sE').textContent = s.reduce((a, b) => a + b);
   $('proba').onclick = async () => {
     $('proba').disabled = true; $('veza').textContent = 'Provjeravam…';
     try { const r = await CiroNet.test(); $('veza').textContent = `Veza radi. Možeš igrati s drugima. (${r.relay}, ${r.ms} ms)`; }

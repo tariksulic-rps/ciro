@@ -1,15 +1,13 @@
 /* Ćiro: game rules and computer players. No drawing here, so the same file runs in the game and in the tests. */
 (function (root) {
   const HOME = 'Sarajevo';
-  const RULES = {
-    deck: [[1, 6], [2, 5], [3, 3]],     // [coal, copies] for each of the 3 colours
-    hand: 3, deal: 4, keep: 3, wishCopies: 2,
-    sun: 14, snow: 10, storm: 7, minRound: 8, maxSomun: 3,
-    value: { 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 },   // points for a wish, by distance from Sarajevo
-    late: [0, 0, 0, 0, 0],              // somuni at the start, by seat
-    juniorSomun: 2, whistles: { 2: 3, 3: 2, 4: 1, 5: 1 },   // each whistle drives the train one stop more
-    tunnelChance: 0.65, rescue: true,
-    setBonus: 4,                        // points for all five types in the album
+  const RULES = {                         // rules 0.3
+    coal: [1, 2, 3],                      // everyone has the same coal; it comes back when all three are used
+    deal: 4, keep: 3, wishCopies: 2, near: 2,   // one of the dealt wishes is at most this far from the start
+    sun: 7, snow: 5, minRound: 8, last: 12, maxSomun: 3,
+    value: { 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 },    // points for a wish, by distance from Sarajevo
+    juniorSomun: 2, clue: 2, tunnelChance: 0.65,
+    setBonus: 4,                          // points for all five types in the album
   };
 
   /* small seeded random generator, so a game can be repeated */
@@ -62,97 +60,105 @@
   /* players: [{name, bot, skill 0..1, junior}] */
   function newGame(map, players, seed, over) {
     const rules = Object.assign({}, RULES, over), r = rng(seed);
-    const deck = [];
-    for (let c = 0; c < 3; c++) rules.deck.forEach(([v, n]) => { for (let i = 0; i < n; i++) deck.push({ c, v }); });
     const g = {
-      map, rules, r, deck: shuffle(r, deck), discard: [], round: 0, conductor: -1,
-      pos: pick(r, map.starts), snow: 0, over: false, home: false, log: [],
-      bag: shuffle(r, Array(rules.sun).fill('sun').concat(Array(rules.snow).fill('snow'))),
-      cards: {}, visits: {},
+      map, rules, r, round: 0, conductor: -1, pos: pick(r, map.starts), over: false, home: false,
+      next: {}, dist: {}, closed: [], cards: {},
+      bag: ['sun'].concat(shuffle(r, Array(rules.sun - 1).fill('sun').concat(Array(rules.snow).fill('snow')))),   // the first day is always sunny
     };
-    g.start = g.pos;
-    map.towns.forEach(t => { g.cards[t] = (map.mix[t] || [0, 1, 2, 3, 4]).slice(); g.visits[t] = 0; });
-    const pool = shuffle(r, map.towns.filter(t => t !== HOME).flatMap(t => Array(rules.wishCopies).fill(t)));
+    g.start = g.pos; g.first = Math.floor(r() * players.length);
+    map.towns.forEach(t => { g.cards[t] = (map.mix[t] || [0, 1, 2, 3, 4]).slice(); g.next[t] = Object.assign({}, map.next[t]); });
+    measure(g);
+    const far = t => map.dist[g.start][t], pool = shuffle(r, map.towns.filter(t => t !== HOME && t !== g.start).flatMap(t => Array(rules.wishCopies).fill(t)));
     g.players = players.map((p, i) => {
       const w = [];
-      while (w.length < rules.deal) { const t = pool.pop(); if (w.includes(t)) pool.unshift(t); else w.push(t); }
-      const album = Array(9).fill(null);
-      return Object.assign({ skill: 1 }, p, {
-        id: i, hand: [], somun: Math.min(rules.maxSomun, (rules.late[i] || 0) + (p.junior ? rules.juniorSomun : 0)),
-        whistles: rules.whistles[players.length], dealt: w, wishes: w.slice(), seen: [], album,
-      });
+      while (w.length < rules.deal) {
+        const last = w.length === rules.deal - 1 && !w.some(t => far(t) <= rules.near);
+        let k = pool.length - 1; while (k >= 0 && (w.includes(pool[k]) || (last && far(pool[k]) > rules.near))) k--;
+        if (k >= 0) w.push(pool.splice(k, 1)[0]);
+        else w.push(pick(r, map.towns.filter(t => t !== HOME && t !== g.start && !w.includes(t) && (!last || far(t) <= rules.near))));
+      }
+      return Object.assign({ skill: 1 }, p, { id: i, coal: rules.coal.slice(), somun: p.junior ? rules.juniorSomun : 0, dealt: shuffle(r, w), wishes: w.slice(), seen: [], album: Array(9).fill(null), clue: 0 });
     });
-    g.players.forEach(p => { while (p.hand.length < rules.hand) p.hand.push(drawCard(g)); });
     return g;
   }
-  function drawCard(g) {
-    if (!g.deck.length) { g.deck = shuffle(g.r, g.discard); g.discard = []; }
-    return g.deck.pop();
-  }
   const keepWishes = (p, list) => { p.wishes = list.slice(); };
-  const exits = g => g.map.next[g.pos];
+  const exits = g => g.next[g.pos];
 
-  function startRound(g) { g.round++; g.conductor = (g.round - 1) % g.players.length; }
-
-  /* votes: [{card: index in hand, somun: n}] in seat order */
-  function countVotes(g, votes) {
-    const ex = exits(g), sum = {}, played = [];
-    Object.keys(ex).forEach(c => sum[c] = 0);
-    let any = false;
-    g.players.forEach((p, i) => {
-      const card = p.hand.splice(votes[i].card, 1)[0], ok = card.c in ex;
-      const extra = ok ? Math.min(votes[i].somun || 0, p.somun) : 0;
-      p.somun -= extra; if (ok) { sum[card.c] += card.v + extra; any = true; }
-      g.discard.push(card); played.push({ player: i, card, somun: extra, counts: ok });
-    });
-    let ghost = null;
-    if (g.players.length === 2) {        // two players: Ćiro votes too
-      ghost = drawCard(g); g.discard.push(ghost);
-      if (ghost.c in ex) { sum[ghost.c] += ghost.v; any = true; }
-    }
-    const top = any ? Math.max(...Object.values(sum)) : 0;
-    const best = Object.keys(sum).filter(c => sum[c] === top).map(Number);
-    return { sum, played, ghost, best };
+  /* roads: a closed road is out of g.next until it opens again */
+  function reach(next, s) {
+    const d = { [s]: 0 }, q = [s];
+    while (q.length) { const x = q.shift(); Object.values(next[x]).forEach(y => { if (!(y in d)) { d[y] = d[x] + 1; q.push(y); } }); }
+    return d;
   }
-  function settleVote(g, res, colour) {
-    res.played.forEach(v => {
-      const p = g.players[v.player];
-      v.consoled = v.card.c !== colour && p.somun < g.rules.maxSomun;
-      if (v.consoled) p.somun++;
-      p.hand.push(drawCard(g));
+  function measure(g) { g.map.towns.forEach(t => { g.dist[t] = reach(g.next, t); }); }
+  const isClosed = (g, e) => g.closed.includes(e);
+  function shut(g, e) { delete g.next[e[0]][e[2]]; delete g.next[e[1]][e[2]]; g.closed.push(e); }
+  function openRoad(g, e) { g.closed.splice(g.closed.indexOf(e), 1); g.next[e[0]][e[2]] = e[1]; g.next[e[1]][e[2]] = e[0]; measure(g); }
+  /* snow closes a random road. No town is ever cut off, and if possible every town keeps two ways out. */
+  function closeRoad(g) {
+    const N = g.map.towns.length, ways = t => Object.keys(g.next[t]).length;
+    const all = shuffle(g.r, g.map.edges.filter(e => !isClosed(g, e)));
+    for (const min of [3, 2]) for (const e of all) {
+      if (ways(e[0]) < min || ways(e[1]) < min) continue;
+      shut(g, e);
+      if (Object.keys(reach(g.next, HOME)).length === N) { measure(g); return e; }
+      openRoad(g, e);
+    }
+    return null;
+  }
+
+  function startRound(g) { g.round++; g.conductor = (g.first + g.round - 1) % g.players.length; }
+
+  /* votes: [{c: direction, v: coal, somun: n}] in seat order. Bad values from outside are repaired here. */
+  function countVotes(g, votes) {
+    const ex = exits(g), sum = {}, cs = Object.keys(ex).map(Number);
+    cs.forEach(c => { sum[c] = 0; });
+    const played = g.players.map((p, i) => {
+      const x = votes[i] || {}, c = cs.includes(+x.c) ? +x.c : cs[0], v = p.coal.includes(+x.v) ? +x.v : p.coal[0], extra = Math.max(0, Math.min(Math.floor(+x.somun) || 0, p.somun));
+      p.coal.splice(p.coal.indexOf(v), 1); if (!p.coal.length) p.coal = g.rules.coal.slice();
+      p.somun -= extra; sum[c] += v + extra;
+      return { player: i, c, v, somun: extra };
     });
+    const top = Math.max(...Object.values(sum));
+    return { sum, played, best: cs.filter(c => sum[c] === top) };
+  }
+  const giveSomun = (g, p) => { if (p.somun < g.rules.maxSomun) { p.somun++; return true; } return false; };
+  function settleVote(g, res, colour) {
+    res.played.forEach(v => { v.consoled = v.c !== colour && giveSomun(g, g.players[v.player]); });
     return exits(g)[colour];
   }
-  function moveTo(g, town) { g.pos = town; g.visits[town]++; }
-  function drawWeather(g, n) {
-    const out = [];
-    for (let i = 0; i < n && g.bag.length && g.snow < g.rules.storm; i++) { const d = g.bag.pop(); out.push(d); if (d === 'snow') g.snow++; }
-    return out;
+  function moveTo(g, town) { g.pos = town; }
+  /* sun: everyone gets a somun; snow: a road closes (null when no more roads can close) */
+  function drawWeather(g) {
+    const kind = g.bag.shift() || 'sun';
+    if (kind === 'sun') return { kind, got: g.players.filter(p => giveSomun(g, p)).map(p => p.id) };
+    return { kind, road: closeRoad(g) };
   }
   const tunnelHere = g => g.map.tunnels.has(g.pos) && g.cards[g.pos].length >= 3;
-  const lastChance = g => g.snow >= g.rules.storm && !(g.rules.rescue && tunnelHere(g));   // snow won, no tunnel to help
-  function tunnelWon(g) { if (g.snow > 0) { g.snow--; return true; } return false; }
+  /* who guessed: [player ids]. Points only if somebody guessed but not everybody; with two players a hit is enough. */
+  function scoreClue(g, boss, right) {
+    const others = g.players.length - 1, paid = right.length > 0 && (right.length < others || others === 1);
+    if (paid) [boss, ...right].forEach(i => { g.players[i].clue += g.rules.clue; });
+    return { open: right.length > 0, paid };
+  }
   function grantWishes(g) {
     const got = [];
     g.players.forEach(p => { if (p.wishes.includes(g.pos) && !p.seen.includes(g.pos)) { p.seen.push(g.pos); got.push(p.id); } });
     return got;
   }
-  /* who may whistle first: most somuni (they lost votes), then furthest from the conductor */
-  const whistleOrder = g => pickOrder(g).reverse().sort((a, b) => g.players[b].somun - g.players[a].somun);
   const pickOrder = g => g.players.map((_, i) => (g.conductor + i) % g.players.length);
   const canTake = (g, p) => g.cards[g.pos].length > 0 && p.album.includes(null);
   function takeCard(g, p, type, slot) {
     g.cards[g.pos].splice(g.cards[g.pos].indexOf(type), 1);
     p.album[slot] = { type, town: g.pos };
   }
-  const noCard = (g, p) => { if (p.somun < g.rules.maxSomun) { p.somun++; return true; } return false; };
   function checkEnd(g) {
-    if (g.snow >= g.rules.storm) { g.over = true; g.home = false; }
-    else if (g.pos === HOME && g.round >= g.rules.minRound) { g.over = true; g.home = true; }
+    if (g.pos === HOME && g.round >= g.rules.minRound) { g.over = true; g.home = true; }
+    else if (g.round >= g.rules.last) { g.over = true; g.home = false; }
     return g.over;
   }
 
-  /* scoring */
+  /* scoring. During the game wishes count in full; only a train that is late halves them. */
   const same = (a, b) => a && b && a.type === b.type;
   function links(album) {
     const out = [];
@@ -168,15 +174,15 @@
     const cards = p.album.filter(Boolean).length, pairs = links(p.album).length;
     const full = p.seen.reduce((s, t) => s + wishValue(g, t), 0);
     const kinds = kindsIn(p.album), set = kinds === 5 ? g.rules.setBonus : 0;
-    const wishes = g.home ? full : Math.floor(full / 2);
-    return { cards, pairs, set, kinds, wishes, full, total: cards + pairs + set + wishes };
+    const wishes = g.over && !g.home ? Math.floor(full / 2) : full;
+    return { cards, pairs, set, kinds, wishes, full, clue: p.clue, total: cards + pairs + set + wishes + p.clue };
   }
 
   /* computer players */
   const smart = (g, p) => g.r() < p.skill;
   function want(g, p, town) {
-    const left = g.rules.storm - g.snow, d = g.map.dist, open = p.wishes.filter(t => !p.seen.includes(t));
-    const hurry = left <= 2 || !open.length || d[town][HOME] >= left - 1;
+    const left = g.rules.last - g.round, d = g.dist, open = p.wishes.filter(t => !p.seen.includes(t));
+    const hurry = !open.length || d[town][HOME] >= left - 1;
     let s = 0.4 * (g.cards[town].length > 0);
     if (hurry) s -= 3 * d[town][HOME];
     if (open.length) s -= Math.min(...open.map(t => d[town][t] - 0.15 * wishValue(g, t))) * (hurry ? 1 : 3);
@@ -188,17 +194,15 @@
     if (p.skill < 1) return w.slice(0, g.rules.keep);
     while (w.length > g.rules.keep) {
       const opts = w.map((_, i) => w.filter((_, j) => j !== i));
-      w = bestBy(opts, c => -c.reduce((s, a) => s + c.reduce((q, b) => q + d[a][b], 0), 0) + 0.5 * c.reduce((s, t) => s + wishValue(g, t), 0));
+      w = bestBy(opts, c => -c.reduce((s, a) => s + c.reduce((q, b) => q + d[a][b], 0), 0) + 0.5 * c.reduce((s, t) => s + wishValue(g, t) - d[g.start][t], 0));
     }
     return w;
   }
   function botVote(g, p) {
-    const ex = exits(g), all = p.hand.map((_, i) => i), ok = all.filter(i => p.hand[i].c in ex);
-    if (!smart(g, p)) return { card: pick(g.r, ok.length ? ok : all), somun: g.r() < 0.5 ? p.somun : 0 };
-    if (!ok.length) return { card: bestBy(all, i => -p.hand[i].v), somun: 0 };
-    const fav = Number(bestBy(Object.keys(ex), c => want(g, p, ex[c])));
-    const card = bestBy(ok, i => want(g, p, ex[p.hand[i].c]) * 10 + p.hand[i].v);
-    return { card, somun: p.hand[card].c === fav ? p.somun : 0 };
+    const ex = exits(g), cs = Object.keys(ex).map(Number);
+    if (!smart(g, p)) return { c: pick(g.r, cs), v: pick(g.r, p.coal), somun: g.r() < 0.4 ? p.somun : 0 };
+    const c = bestBy(cs, x => want(g, p, ex[x])), w = cs.map(x => want(g, p, ex[x])), care = Math.max(...w) - Math.min(...w);
+    return { c, v: care >= 3 ? Math.max(...p.coal) : Math.min(...p.coal), somun: care >= 3 ? p.somun : 0 };
   }
   const botTie = (g, p, best) => smart(g, p) ? bestBy(best, c => want(g, p, exits(g)[c])) : pick(g.r, best);
   function slotFor(album, type, bonus) {
@@ -217,38 +221,30 @@
     const free = p.album.map((a, i) => a ? -1 : i).filter(i => i >= 0);
     return { type: pick(g.r, types), slot: pick(g.r, free) };
   }
-  function botPush(g, p) {                // town to continue to, or null
-    const near = Object.values(exits(g));
-    if (!p.whistles) return null;
-    if (!smart(g, p)) return g.r() < 0.35 ? pick(g.r, near) : null;
-    const t = bestBy(near, x => want(g, p, x));
-    return want(g, p, t) - want(g, p, g.pos) >= 2 && g.rules.storm - g.snow >= 3 ? t : null;
-  }
-
   /* a whole game without a person, for tests */
   function autoplay(map, players, seed, over) {
-    const g = newGame(map, players, seed, over);
-    g.pushes = 0;
+    const g = newGame(map, players, seed, over); g.stat = { forced: 0, shut: 0 };
     g.players.forEach(p => { if (!p.junior) keepWishes(p, botKeep(g, p)); });
-    const arrive = () => {
-      if (tunnelHere(g) && g.r() < g.rules.tunnelChance) tunnelWon(g);
+    while (!g.over) {
+      startRound(g); const boss = g.players[g.conductor], cs = Object.keys(exits(g));
+      let colour = Number(cs[0]);
+      if (cs.length > 1) {
+        const res = countVotes(g, g.players.map(p => botVote(g, p)));
+        colour = res.best.length > 1 ? botTie(g, boss, res.best) : res.best[0];
+        moveTo(g, settleVote(g, res, colour));
+      } else { g.stat.forced++; moveTo(g, exits(g)[colour]); }
+      if (drawWeather(g).road) g.stat.shut++;
+      if (tunnelHere(g)) {
+        const right = g.players.filter(p => p !== boss && g.r() < g.rules.tunnelChance).map(p => p.id);
+        if (scoreClue(g, boss.id, right).open && g.closed.length) openRoad(g, pick(g.r, g.closed));
+      }
       grantWishes(g);
-      pickOrder(g).forEach(i => { const p = g.players[i]; if (canTake(g, p)) { const t = botTake(g, p); takeCard(g, p, t.type, t.slot); } else noCard(g, p); });
-    };
-    while (!g.over && g.round < 60) {
-      startRound(g); const boss = g.players[g.conductor];
-      const res = countVotes(g, g.players.map(p => botVote(g, p)));
-      const colour = res.best.length > 1 ? botTie(g, boss, res.best) : res.best[0];
-      moveTo(g, settleVote(g, res, colour)); drawWeather(g, 1);
-      if (lastChance(g)) { checkEnd(g); break; }
-      arrive(); if (checkEnd(g)) break;
-      let t = null, who = null;
-      for (const i of whistleOrder(g)) { t = botPush(g, g.players[i]); if (t) { who = g.players[i]; break; } }
-      if (t) { g.pushes++; who.whistles--; moveTo(g, t); drawWeather(g, 2); if (!lastChance(g)) arrive(); checkEnd(g); }
+      pickOrder(g).forEach(i => { const p = g.players[i]; if (canTake(g, p)) { const t = botTake(g, p); takeCard(g, p, t.type, t.slot); } else giveSomun(g, p); });
+      checkEnd(g);
     }
     return g;
   }
 
-  const api = { HOME, RULES, rng, shuffle, pick, buildMap, newGame, keepWishes, exits, startRound, countVotes, settleVote, moveTo, drawWeather, tunnelHere, lastChance, tunnelWon, grantWishes, pickOrder, whistleOrder, kindsIn, canTake, takeCard, noCard, checkEnd, links, score, wishValue, botKeep, botVote, botTie, botTake, botPush, slotFor, want, autoplay };
+  const api = { HOME, RULES, rng, shuffle, pick, buildMap, newGame, keepWishes, exits, closeRoad, openRoad, startRound, countVotes, settleVote, giveSomun, moveTo, drawWeather, tunnelHere, scoreClue, grantWishes, pickOrder, kindsIn, canTake, takeCard, checkEnd, links, score, wishValue, botKeep, botVote, botTie, botTake, slotFor, want, autoplay };
   if (typeof module !== 'undefined') module.exports = api; else root.Ciro = api;
 })(this);

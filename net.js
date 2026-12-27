@@ -35,7 +35,7 @@
   async function join(code, onMessage, onState) {
     code = cleanCode(code);
     const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode('ciro|kljuc|' + code)), 'AES-GCM', false, ['encrypt', 'decrypt']);
-    const topic = 'ciro-igra/v1/' + hex(await crypto.subtle.digest('SHA-256', enc.encode('ciro|soba|' + code))).slice(0, 24);
+    const topic = 'ciro-igra/v2/' + hex(await crypto.subtle.digest('SHA-256', enc.encode('ciro|soba|' + code))).slice(0, 24);
     const c = await open(RELAYS[relayOf(code)], 12000);
     let chain = Promise.resolve(), closed = false;        // keep messages in the order they came
     c.on('message', (_, data) => { chain = chain.then(async () => { try { const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12)))); if (!closed) onMessage(m); } catch (e) { if (root.CIRO_DEBUG) console.warn('skipped message', e); } }); });

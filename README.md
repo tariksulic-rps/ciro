@@ -10,3 +10,5 @@ Igra: https://tariksulic-rps.github.io/ciro/
 - `net.js`: veza između telefona (javni MQTT relej, poruke su šifrirane kodom sobe)
 - `board.js`, `avatar.js`: mapa, voz i likovi
 - `mqtt.min.js` (MQTT.js, MIT) i `qrcode.js` (qrcode-generator, MIT): gotove biblioteke
+
+Pravila verzija 0.3 (27. 12. 2026).
